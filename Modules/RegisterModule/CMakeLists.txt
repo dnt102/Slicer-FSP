@@ -7,18 +7,9 @@ set(MODULE_PYTHON_SCRIPTS
   )
 
 set(MODULE_PYTHON_RESOURCES
-  Resources/Icons/${MODULE_NAME}.png
-  Resources/Icons/rm3d.png
-  Resources/Icons/rmcs.png
-  Resources/Icons/rmeng.png
-  Resources/Icons/rmDentImplIm.png
-  Resources/Icons/rmgr.png
-  Resources/Icons/rmOSData.png
-  Resources/Icons/rmred.png
-  Resources/Icons/rmGenIImplCr.png
-  Resources/Icons/rmVirtualPr.png
-  Resources/Icons/rmws.png
-  Resources/Icons/rmOrSurgMod.png 
+  Resources/Icons/${MODULE_NAME}.png  
+  Resources/Icons/rmeng.png  
+  Resources/Icons/rmgr.png  
   Resources/UI/${MODULE_NAME}.ui
   )
 

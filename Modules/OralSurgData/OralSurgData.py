@@ -115,33 +115,10 @@ class OralSurgDataWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
 
         self.greek()
         self.english()
-        self.homeButton()
-        self.widescreenButton()
-        self.custom1screenButton()
-        self.redcreenButton()
-        self.dscreenButton()
 
-        self.registButton()
-        self.virtprButton()
-        self.genimplButton()
-        self.dentimButton()
 
         self.ui.grbutton.connect('clicked(bool)', self.OnGreek)
         self.ui.engbutton.connect('clicked(bool)', self.OnEnglish)
-
-        self.ui.homeButton.connect("clicked(bool)", self.onhomeButton)
-        self.ui.registButton.connect("clicked(bool)", self.onregistButton)
-        self.ui.virtprButton.connect("clicked(bool)", self.onvirtprButton)
-        self.ui.genimplButton.connect("clicked(bool)", self.ongenimplButton)
-        self.ui.dentimButton.connect("clicked(bool)", self.ondentimButton)
-
-
-        self.ui.widescreenButton.connect("clicked(bool)", self.onwidescreenButton)
-        self.ui.custom1screenButton.connect("clicked(bool)", self.customlayout1)
-        self.ui.redcreenButton.connect("clicked(bool)", self.onredcreenButton)
-        self.ui.dscreenButton.connect("clicked(bool)", self.ondscreenButton)
-
-
 
         
         # Make sure parameter node is initialized (needed for module reload)
@@ -158,82 +135,7 @@ class OralSurgDataWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
         icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "daeng.png"))        
         self.ui.engbutton.setIcon(icon)  
 
-    def homeButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "daOrSurgMod.png"))
-        self.ui.homeButton.setIcon(icon)      
 
-
-    def dentimButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "daDentImplIm.png"))
-        self.ui.dentimButton.setIcon(icon)
-
-    def registButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "daRegisterMod.png"))
-        self.ui.registButton.setIcon(icon)
-
-
-    def virtprButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "daVirtualPr.png"))
-        self.ui.virtprButton.setIcon(icon)
-
-
-    def genimplButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "daGenIImplCr.png"))
-        self.ui.genimplButton.setIcon(icon)  
-    
-    def widescreenButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "daws.png"))        
-        self.ui.widescreenButton.setIcon(icon)
-
-    def custom1screenButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "dacs.png"))
-        self.ui.custom1screenButton.setIcon(icon)
-
-
-    def redcreenButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "dared.png"))
-        self.ui.redcreenButton.setIcon(icon)
-
-    def dscreenButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "da3d.png"))
-        self.ui.dscreenButton.setIcon(icon)
-        
-    def onhomeButton(self):
-        slicer.util.selectModule("OralSurgModuleHome")
-        #slicer.util.reloadScriptedModule("OralSurgModuleHome")
-
-    def onregistButton(self):
-        slicer.util.selectModule("RegisterModule")
-        #slicer.util.reloadScriptedModule("RegisterModule")
-
-    def onvirtprButton(self):
-        slicer.util.selectModule("VirtualProsth")
-        #slicer.util.reloadScriptedModule("VirtualProsth")
-
-    def ongenimplButton(self):
-        slicer.util.selectModule("GenericImplCreator")
-        #slicer.util.reloadScriptedModule("GenericImplCreator")
-        
-    def ondentimButton(self):
-        slicer.util.selectModule("DentImplImaging")
-        #slicer.util.reloadScriptedModule("DentImplImaging")
-
-
-    
-
-
-    def onwidescreenButton(self):
-        slicer.app.layoutManager().setLayout(slicer.vtkMRMLLayoutNode.SlicerLayoutConventionalWidescreenView)
-
-    def onredcreenButton(self):
-        slicer.app.layoutManager().setLayout(slicer.vtkMRMLLayoutNode.SlicerLayoutOneUpRedSliceView)
-
-    def ondscreenButton(self):
-        slicer.app.layoutManager().setLayout(slicer.vtkMRMLLayoutNode.SlicerLayoutOneUp3DView) 
-
-
-
-        
 
 
     def OnGreek(self):
@@ -322,30 +224,7 @@ class OralSurgDataWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
             axialSliceLogic.GetSliceCompositeNode().SetBackgroundVolumeID(currentVolume.GetID())
             axialSliceLogic.FitSliceToAll()
 
-        
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        
-
-
+ 
         
 
     def onimplantstree(self):

@@ -7,18 +7,30 @@ set(MODULE_PYTHON_SCRIPTS
   )
 
 set(MODULE_PYTHON_RESOURCES
-  Resources/Icons/${MODULE_NAME}.png
+  Resources/Icons/${MODULE_NAME}.png  
+  Resources/Icons/crop.png
+  Resources/Icons/dcmopen.png
+  Resources/Icons/dcmrad.png
+  Resources/Icons/dm.png
+  Resources/Icons/guide.png
   Resources/Icons/ho3d.png
-  Resources/Icons/hocs.png  
-  Resources/Icons/hoDentImplIm.png  
+  Resources/Icons/hoDentImplIm.png
+  Resources/Icons/hoDentSegm.png
+  Resources/Icons/hoFastModAlign.png
   Resources/Icons/hoGenIImplCr.png
   Resources/Icons/hoOSData.png
   Resources/Icons/hored.png
   Resources/Icons/hoRegisterMod.png
   Resources/Icons/hoVirtualPr.png
   Resources/Icons/hows.png
-  Resources/Icons/hoDentSegm.png
-  Resources/Icons/hoFastModAlign.png
+  Resources/Icons/se.png
+  Resources/Icons/stom.png
+  Resources/Icons/vol.png
+  Resources/Icons/volrend.png  
+  Resources/Icons/dat.png    
+  Resources/Icons/hocs.png 
+  Resources/Icons/res.png 
+  Resources/Icons/defacing.png 
   Resources/UI/${MODULE_NAME}.ui
   )
 

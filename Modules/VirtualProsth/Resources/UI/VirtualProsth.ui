@@ -21,8 +21,8 @@
        <rect>
         <x>0</x>
         <y>0</y>
-        <width>363</width>
-        <height>727</height>
+        <width>352</width>
+        <height>748</height>
        </rect>
       </property>
       <layout class="QVBoxLayout" name="verticalLayout_2">
@@ -33,78 +33,13 @@
          </property>
          <layout class="QFormLayout" name="formLayout_2">
           <item row="0" column="0" colspan="2">
-           <layout class="QHBoxLayout" name="horizontalLayout">
-            <item>
-             <widget class="QPushButton" name="homeButton">
-              <property name="maximumSize">
-               <size>
-                <width>65</width>
-                <height>50</height>
-               </size>
-              </property>
-              <property name="text">
-               <string>Home</string>
-              </property>
-             </widget>
-            </item>
-            <item>
-             <widget class="QPushButton" name="databutton">
-              <property name="maximumSize">
-               <size>
-                <width>50</width>
-                <height>50</height>
-               </size>
-              </property>
-              <property name="text">
-               <string/>
-              </property>
-             </widget>
-            </item>
-            <item>
-             <widget class="QPushButton" name="dentimButton">
-              <property name="maximumSize">
-               <size>
-                <width>50</width>
-                <height>50</height>
-               </size>
-              </property>
-              <property name="text">
-               <string/>
-              </property>
-             </widget>
-            </item>
-            <item>
-             <widget class="QPushButton" name="registButton">
-              <property name="maximumSize">
-               <size>
-                <width>50</width>
-                <height>50</height>
-               </size>
-              </property>
-              <property name="text">
-               <string/>
-              </property>
-             </widget>
-            </item>
-            <item>
-             <widget class="QPushButton" name="genimplButton">
-              <property name="maximumSize">
-               <size>
-                <width>50</width>
-                <height>50</height>
-               </size>
-              </property>
-              <property name="text">
-               <string/>
-              </property>
-             </widget>
-            </item>
-            <item>
+           <layout class="QFormLayout" name="formLayout">
+            <item row="0" column="0">
              <widget class="QPushButton" name="grbutton">
               <property name="maximumSize">
                <size>
-                <width>50</width>
-                <height>50</height>
+                <width>30</width>
+                <height>30</height>
                </size>
               </property>
               <property name="text">
@@ -112,12 +47,12 @@
               </property>
              </widget>
             </item>
-            <item>
+            <item row="0" column="1">
              <widget class="QPushButton" name="engbutton">
               <property name="maximumSize">
                <size>
-                <width>50</width>
-                <height>50</height>
+                <width>30</width>
+                <height>30</height>
                </size>
               </property>
               <property name="text">
@@ -127,87 +62,31 @@
             </item>
            </layout>
           </item>
-          <item row="1" column="0" colspan="2">
-           <layout class="QHBoxLayout" name="horizontalLayout_2">
-            <item>
-             <widget class="QPushButton" name="widescreenButton">
-              <property name="maximumSize">
-               <size>
-                <width>70</width>
-                <height>16777215</height>
-               </size>
-              </property>
-              <property name="text">
-               <string/>
-              </property>
-             </widget>
-            </item>
-            <item>
-             <widget class="QPushButton" name="custom1screenButton">
-              <property name="maximumSize">
-               <size>
-                <width>70</width>
-                <height>16777215</height>
-               </size>
-              </property>
-              <property name="text">
-               <string/>
-              </property>
-             </widget>
-            </item>
-            <item>
-             <widget class="QPushButton" name="dscreenButton">
-              <property name="maximumSize">
-               <size>
-                <width>70</width>
-                <height>16777215</height>
-               </size>
-              </property>
-              <property name="text">
-               <string/>
-              </property>
-             </widget>
-            </item>
-            <item>
-             <widget class="QPushButton" name="redcreenButton">
-              <property name="maximumSize">
-               <size>
-                <width>70</width>
-                <height>16777215</height>
-               </size>
-              </property>
-              <property name="text">
-               <string/>
-              </property>
-             </widget>
-            </item>
-           </layout>
-          </item>
-          <item row="2" column="0">
+          <item row="1" column="0">
            <widget class="QLabel" name="label">
             <property name="text">
              <string>Select Prosthesis:</string>
             </property>
            </widget>
           </item>
-          <item row="2" column="1">
+          <item row="1" column="1">
            <widget class="QComboBox" name="prosthcomboBox"/>
           </item>
-          <item row="3" column="0">
+          <item row="2" column="0">
            <widget class="QLabel" name="patientnamelabel">
             <property name="text">
              <string>TextLabel</string>
             </property>
            </widget>
           </item>
-          <item row="6" column="0" colspan="2">
+          <item row="5" column="0" colspan="2">
            <widget class="QPushButton" name="selectprosthpointButton">
             <property name="text">
              <string>Import Prosthesis by Clicking to a Point</string>
             </property>
            </widget>
           </item>
-          <item row="7" column="0">
+          <item row="6" column="0">
            <spacer name="horizontalSpacer_2">
             <property name="orientation">
              <enum>Qt::Horizontal</enum>
@@ -220,14 +99,14 @@
             </property>
            </spacer>
           </item>
-          <item row="8" column="0">
+          <item row="7" column="0">
            <widget class="QLabel" name="rotationValueLabel">
             <property name="text">
              <string>Rotate Slice:</string>
             </property>
            </widget>
           </item>
-          <item row="8" column="1">
+          <item row="7" column="1">
            <widget class="QSlider" name="rotationslider">
             <property name="minimum">
              <number>-50</number>
@@ -249,7 +128,7 @@
             </property>
            </widget>
           </item>
-          <item row="9" column="0">
+          <item row="8" column="0">
            <layout class="QHBoxLayout" name="horizontalLayout_4">
             <item>
              <widget class="QCheckBox" name="axisX">
@@ -274,7 +153,7 @@
             </item>
            </layout>
           </item>
-          <item row="10" column="0">
+          <item row="9" column="0">
            <spacer name="horizontalSpacer">
             <property name="orientation">
              <enum>Qt::Horizontal</enum>
@@ -287,14 +166,14 @@
             </property>
            </spacer>
           </item>
-          <item row="11" column="0">
+          <item row="10" column="0">
            <widget class="QLabel" name="translationValueLabel">
             <property name="text">
              <string>Translate Slice:</string>
             </property>
            </widget>
           </item>
-          <item row="11" column="1">
+          <item row="10" column="1">
            <widget class="QSlider" name="translationslider">
             <property name="minimum">
              <number>-50</number>
@@ -316,7 +195,7 @@
             </property>
            </widget>
           </item>
-          <item row="13" column="0">
+          <item row="12" column="0">
            <layout class="QHBoxLayout" name="horizontalLayout_3">
             <item>
              <widget class="QCheckBox" name="translonX">
@@ -341,7 +220,7 @@
             </item>
            </layout>
           </item>
-          <item row="16" column="0">
+          <item row="15" column="0">
            <spacer name="horizontalSpacer_3">
             <property name="orientation">
              <enum>Qt::Horizontal</enum>
@@ -354,31 +233,31 @@
             </property>
            </spacer>
           </item>
-          <item row="18" column="0">
+          <item row="17" column="0">
            <widget class="QLabel" name="label_16">
             <property name="text">
              <string>Implant Location:</string>
             </property>
            </widget>
           </item>
-          <item row="18" column="1">
+          <item row="17" column="1">
            <widget class="QComboBox" name="locationcomboBox"/>
           </item>
-          <item row="19" column="0">
+          <item row="18" column="0">
            <widget class="QPushButton" name="exportlocButton">
             <property name="text">
              <string>Export Slice</string>
             </property>
            </widget>
           </item>
-          <item row="19" column="1">
+          <item row="18" column="1">
            <widget class="QPushButton" name="importlocButton">
             <property name="text">
              <string>Import Slice</string>
             </property>
            </widget>
           </item>
-          <item row="20" column="0">
+          <item row="19" column="0">
            <spacer name="horizontalSpacer_4">
             <property name="orientation">
              <enum>Qt::Horizontal</enum>
@@ -391,14 +270,14 @@
             </property>
            </spacer>
           </item>
-          <item row="21" column="0">
+          <item row="20" column="0">
            <widget class="QLabel" name="label_17">
             <property name="text">
              <string>Slice Coords:</string>
             </property>
            </widget>
           </item>
-          <item row="21" column="1">
+          <item row="20" column="1">
            <widget class="QComboBox" name="implantlocscomboBox">
             <property name="enabled">
              <bool>true</bool>
@@ -408,7 +287,7 @@
             </property>
            </widget>
           </item>
-          <item row="22" column="0">
+          <item row="21" column="0">
            <spacer name="horizontalSpacer_5">
             <property name="orientation">
              <enum>Qt::Horizontal</enum>
@@ -421,14 +300,14 @@
             </property>
            </spacer>
           </item>
-          <item row="23" column="0" colspan="2">
+          <item row="22" column="0" colspan="2">
            <widget class="QPushButton" name="modeltreeButton">
             <property name="text">
              <string>Models (Μοντέλα)</string>
             </property>
            </widget>
           </item>
-          <item row="24" column="0" colspan="2">
+          <item row="23" column="0" colspan="2">
            <widget class="qMRMLSubjectHierarchyTreeView" name="ProsthTreeViewSubjectHierarchyTreeView">
             <property name="levelFilter">
              <stringlist notr="true"/>

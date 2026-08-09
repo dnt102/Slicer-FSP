@@ -226,38 +226,14 @@ class VirtualProsthWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
 
         self.ui.grbutton.connect('clicked(bool)', self.OnGreek)
         self.ui.engbutton.connect('clicked(bool)', self.OnEnglish)
-        self.ui.homeButton.connect("clicked(bool)", self.onhomeButton)
 
-        self.ui.widescreenButton.connect("clicked(bool)", self.onwidescreenButton)
-        self.ui.custom1screenButton.connect("clicked(bool)", self.customlayout1)
-        self.ui.redcreenButton.connect("clicked(bool)", self.onredcreenButton)
-        self.ui.dscreenButton.connect("clicked(bool)", self.ondscreenButton)
-
-        self.widescreenButton()
-        self.custom1screenButton()
-        self.redcreenButton()
-        self.dscreenButton()
  
         self.greek()
         self.english()
         
         self.ui.patientnamelabel.hide()
 
-        self.ui.dentimButton.connect("clicked(bool)", self.ondentimButton)
-        self.ui.registButton.connect("clicked(bool)", self.onregistButton)
-        self.ui.genimplButton.connect("clicked(bool)", self.ongenimplButton)
-
-        self.dentimButton()
-        self.registButton()
-        self.genimplButton()
-        self.homeButton()
         self.populate_teeth()
-
-        self.dataButton()
-        self.ui.databutton.connect("clicked(bool)", self.ondataButton)  
-
-
-
 
         
 
@@ -268,15 +244,6 @@ class VirtualProsthWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
         slicer_base = slicer.app.slicerHome 
 
 
-    def dataButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "vpOSData.png"))
-        self.ui.databutton.setIcon(icon)           
-    
-    def ondataButton(self):
-        slicer.util.selectModule("OralSurgData")
-        slicer.util.reloadScriptedModule("OralSurgData")
-
-
     def populate_teeth(self):        
         
         path3=self.resourcePath("teeth")
@@ -284,62 +251,6 @@ class VirtualProsthWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
         for item in teeth3_itemList:
             print(item)
             self.ui.prosthcomboBox.addItem(item)            
-
-    def homeButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "vpOrSurgMod.png"))
-        self.ui.homeButton.setIcon(icon)
-
-    def dentimButton(self):        
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "vpDentImplIm.png"))
-        self.ui.dentimButton.setIcon(icon)
-
-    def registButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "vpRegisterMod.png"))
-        self.ui.registButton.setIcon(icon)
-    
-    def genimplButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "vpGenIImplCr.png"))
-        self.ui.genimplButton.setIcon(icon)
-
-    def ondentimButton(self):
-        slicer.util.selectModule("DentImplImaging")
-        #slicer.util.reloadScriptedModule("DentImplImaging")
-
-    def onregistButton(self):
-        slicer.util.selectModule("RegisterModule")
-        #slicer.util.reloadScriptedModule("RegisterModule")
-
-    
-    def ongenimplButton(self):
-        slicer.util.selectModule("GenericImplCreator")
-        #slicer.util.reloadScriptedModule("GenericImplCreator")                
-
-
-    def widescreenButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "vpws.png"))        
-        self.ui.widescreenButton.setIcon(icon)
-
-    def custom1screenButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "vpcs.png"))
-        self.ui.custom1screenButton.setIcon(icon)
-
-
-    def redcreenButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "vpred.png"))
-        self.ui.redcreenButton.setIcon(icon)
-
-    def dscreenButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "vp3d.png"))
-        self.ui.dscreenButton.setIcon(icon)
-
-    def onwidescreenButton(self):
-        slicer.app.layoutManager().setLayout(slicer.vtkMRMLLayoutNode.SlicerLayoutConventionalWidescreenView)
-
-    def onredcreenButton(self):
-        slicer.app.layoutManager().setLayout(slicer.vtkMRMLLayoutNode.SlicerLayoutOneUpRedSliceView)
-
-    def ondscreenButton(self):
-        slicer.app.layoutManager().setLayout(slicer.vtkMRMLLayoutNode.SlicerLayoutOneUp3DView)                  
 
     def update_implocationlist(self):
         slicer_base = slicer.app.slicerHome
@@ -426,14 +337,23 @@ class VirtualProsthWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
 
 
     def populate_locationList(self):
-        location_list= ['None',
-                '17', '16', '15', '14', '13','12','11',
-                '21', '22', '23', '24', '25','26','27',
-                '37', '36', '35', '34', '33','32','31',
-                '41', '42', '43', '44', '45','46','47'
-                ]       
+
+        location_list= ['None',                        
+                        '#18', '#17', '#16', '#15', '#14', '#13','#12','#11',
+                        '#21', '#22', '#23', '#24', '#25','#26','#27','#28',
+                        '#38', '#37', '#36', '#35', '#34', '#33','#32','#31',
+                        '#41', '#42', '#43', '#44', '#45','#46','#47','#48',
+                        'L#1','L#2','L#3','L#4','L#5','L#6','L#7','L#8',
+                        'L#9','L#10','L#11','L#12','L#13','L#14','L#15','L#16',
+                        'L#17','L#18','L#19','L#20','L#21','L#22','L#23','L#24',
+                        'L#25','L#26','L#27','L#28','L#29','L#30','L#31','L#32'
+                        ]
+                                  
+                  
         for loc in location_list:
-            self.ui.locationcomboBox.addItem(loc) 
+            self.ui.locationcomboBox.addItem(loc)
+                 
+
 
             
         
@@ -630,8 +550,7 @@ class VirtualProsthWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
 
         coordinates_list = os.listdir(slice_dir)
        
-        #location2=self.ui.primplmodelNodeComboBox.currentNode()
-        #location2=self.ui.primplmodelNodeComboBox.currentNode().GetName()
+ 
         location2=self.ui.locationcomboBox.currentText
 
         filename=slice_dir +'/' +  location2 +'.csv'
@@ -892,13 +811,13 @@ class VirtualProsthWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
         slicer_base = slicer.app.slicerHome
 
         
-        #slice_dir = slicer_base + 'red_slice/' + self.ui.patientnamelabel.text + '/'
+     
         slice_dir = os.path.join(slicer_base, "red_slice", self.ui.patientnamelabel.text)
 
         filename = os.path.join(slice_dir, self.ui.implantlocscomboBox.currentText)
 
         if not os.path.isfile(filename):
-            #print("Not a valid file:", filename)
+            
             return
 
         with open(filename, mode='r', newline='') as file:
@@ -1065,16 +984,14 @@ class VirtualProsthWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
         ras = [ras_vector.GetX(), ras_vector.GetY(), ras_vector.GetZ()]
         print("Fiducial Coordinates:", ras)
         
-        fiducialNode.GetDisplayNode().SetVisibility(False)
-        #slicer.mrmlScene.RemoveNode(fiducialNode)
+        fiducialNode.GetDisplayNode().SetVisibility(False)        
 
         #Load a stl with tooth-name
         tooth_name=self.ui.prosthcomboBox.currentText
         slicer_base = slicer.app.slicerHome
 
         tooth_dir=self.resourcePath("teeth/")
-        #tooth_dir=os.path.join(slicer_base, "teeth/")
-        #tooth_dir=slicer_base + 'teeth' + '/'
+       
         
         filename=tooth_dir+ tooth_name
 
@@ -1140,7 +1057,6 @@ class VirtualProsthWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
         self.FilterTreeItems_4()        
 
         return TransformDisplayNode
-
 
 
     def cleanup(self) -> None:

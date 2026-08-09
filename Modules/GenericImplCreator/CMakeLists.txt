@@ -7,20 +7,12 @@ set(MODULE_PYTHON_SCRIPTS
   )
 
 set(MODULE_PYTHON_RESOURCES
-  Resources/MIS7XD_libUp.py
-  Resources/MIS7XD_libLow.py
-  Resources/Icons/${MODULE_NAME}.png
-  Resources/Icons/gi3d.png
-  Resources/Icons/gics.png
-  Resources/Icons/gieng.png
-  Resources/Icons/giDentImplIm.png
-  Resources/Icons/gigr.png
-  Resources/Icons/giOrSurgMod.png
-  Resources/Icons/giOSData.png
-  Resources/Icons/gired.png
-  Resources/Icons/giRegisterMod.png  
-  Resources/Icons/giVirtualPr.png
-  Resources/Icons/giws.png
+  Resources/Libraries/Mis-7.json
+  Resources/Libraries/Sleeved.json
+  Resources/Libraries/Sleeveless.json
+  Resources/Icons/${MODULE_NAME}.png  
+  Resources/Icons/gieng.png  
+  Resources/Icons/gigr.png  
   Resources/UI/${MODULE_NAME}.ui
   )
 

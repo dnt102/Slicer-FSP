@@ -6,7 +6,7 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>464</width>
+    <width>346</width>
     <height>993</height>
    </rect>
   </property>
@@ -20,9 +20,9 @@
       <property name="geometry">
        <rect>
         <x>0</x>
-        <y>-408</y>
-        <width>418</width>
-        <height>2108</height>
+        <y>-594</y>
+        <width>329</width>
+        <height>1756</height>
        </rect>
       </property>
       <layout class="QFormLayout" name="formLayout">
@@ -32,79 +32,14 @@
           <string>CBCT processing</string>
          </property>
          <layout class="QFormLayout" name="formLayout_2">
-          <item row="2" column="0" colspan="2">
-           <layout class="QHBoxLayout" name="horizontalLayout_2">
-            <item>
-             <widget class="QPushButton" name="homeButton">
-              <property name="maximumSize">
-               <size>
-                <width>65</width>
-                <height>50</height>
-               </size>
-              </property>
-              <property name="text">
-               <string>Home</string>
-              </property>
-             </widget>
-            </item>
-            <item>
-             <widget class="QPushButton" name="databutton">
-              <property name="maximumSize">
-               <size>
-                <width>50</width>
-                <height>50</height>
-               </size>
-              </property>
-              <property name="text">
-               <string/>
-              </property>
-             </widget>
-            </item>
-            <item>
-             <widget class="QPushButton" name="registButton">
-              <property name="maximumSize">
-               <size>
-                <width>50</width>
-                <height>50</height>
-               </size>
-              </property>
-              <property name="text">
-               <string/>
-              </property>
-             </widget>
-            </item>
-            <item>
-             <widget class="QPushButton" name="virtprButton">
-              <property name="maximumSize">
-               <size>
-                <width>50</width>
-                <height>50</height>
-               </size>
-              </property>
-              <property name="text">
-               <string/>
-              </property>
-             </widget>
-            </item>
-            <item>
-             <widget class="QPushButton" name="genimplButton">
-              <property name="maximumSize">
-               <size>
-                <width>50</width>
-                <height>50</height>
-               </size>
-              </property>
-              <property name="text">
-               <string/>
-              </property>
-             </widget>
-            </item>
-            <item>
+          <item row="0" column="0" colspan="2">
+           <layout class="QFormLayout" name="formLayout_10">
+            <item row="0" column="0">
              <widget class="QPushButton" name="grbutton">
               <property name="maximumSize">
                <size>
-                <width>50</width>
-                <height>50</height>
+                <width>30</width>
+                <height>30</height>
                </size>
               </property>
               <property name="text">
@@ -112,12 +47,12 @@
               </property>
              </widget>
             </item>
-            <item>
+            <item row="0" column="1">
              <widget class="QPushButton" name="engbutton">
               <property name="maximumSize">
                <size>
-                <width>50</width>
-                <height>50</height>
+                <width>30</width>
+                <height>30</height>
                </size>
               </property>
               <property name="text">
@@ -127,160 +62,14 @@
             </item>
            </layout>
           </item>
-          <item row="3" column="0" colspan="2">
-           <layout class="QHBoxLayout" name="horizontalLayout">
-            <item>
-             <widget class="QPushButton" name="widescreenButton">
-              <property name="maximumSize">
-               <size>
-                <width>70</width>
-                <height>16777215</height>
-               </size>
-              </property>
-              <property name="text">
-               <string/>
-              </property>
-             </widget>
-            </item>
-            <item>
-             <widget class="QPushButton" name="custom1screenButton">
-              <property name="maximumSize">
-               <size>
-                <width>70</width>
-                <height>16777215</height>
-               </size>
-              </property>
-              <property name="text">
-               <string/>
-              </property>
-             </widget>
-            </item>
-            <item>
-             <widget class="QPushButton" name="dscreenButton">
-              <property name="maximumSize">
-               <size>
-                <width>70</width>
-                <height>16777215</height>
-               </size>
-              </property>
-              <property name="text">
-               <string/>
-              </property>
-             </widget>
-            </item>
-            <item>
-             <widget class="QPushButton" name="redcreenButton">
-              <property name="maximumSize">
-               <size>
-                <width>70</width>
-                <height>16777215</height>
-               </size>
-              </property>
-              <property name="text">
-               <string/>
-              </property>
-             </widget>
-            </item>
-           </layout>
-          </item>
-          <item row="5" column="0">
-           <spacer name="horizontalSpacer_6">
-            <property name="orientation">
-             <enum>Qt::Horizontal</enum>
-            </property>
-            <property name="sizeHint" stdset="0">
-             <size>
-              <width>40</width>
-              <height>20</height>
-             </size>
-            </property>
-           </spacer>
-          </item>
-          <item row="6" column="0" colspan="2">
-           <widget class="ctkCollapsibleButton" name="dicomCollapsibleButton">
-            <property name="text">
-             <string>DICOM</string>
-            </property>
-            <property name="contentsFrameShape">
-             <enum>QFrame::StyledPanel</enum>
-            </property>
-            <layout class="QFormLayout" name="formLayout_5">
-             <item row="0" column="0">
-              <widget class="QPushButton" name="selectexamButton">
-               <property name="text">
-                <string>Select Exam</string>
-               </property>
-              </widget>
-             </item>
-             <item row="0" column="1">
-              <widget class="QComboBox" name="dicomcomboBox"/>
-             </item>
-             <item row="2" column="0" colspan="2">
-              <widget class="QPushButton" name="dicomButton">
-               <property name="text">
-                <string>Dicom Metadata</string>
-               </property>
-              </widget>
-             </item>
-            </layout>
-           </widget>
-          </item>
-          <item row="7" column="0" colspan="2">
-           <layout class="QHBoxLayout" name="horizontalLayout_7"/>
-          </item>
-          <item row="8" column="0">
-           <spacer name="horizontalSpacer_5">
-            <property name="orientation">
-             <enum>Qt::Horizontal</enum>
-            </property>
-            <property name="sizeHint" stdset="0">
-             <size>
-              <width>40</width>
-              <height>20</height>
-             </size>
-            </property>
-           </spacer>
-          </item>
-          <item row="8" column="1">
+          <item row="5" column="1">
            <widget class="QLabel" name="patientnamelabel">
             <property name="text">
              <string/>
             </property>
            </widget>
           </item>
-          <item row="10" column="0" colspan="2">
-           <widget class="ctkCollapsibleButton" name="exportCollapsibleButton">
-            <property name="text">
-             <string>Export Dental Segmentator Segments to Models</string>
-            </property>
-            <property name="contentsFrameShape">
-             <enum>QFrame::StyledPanel</enum>
-            </property>
-            <layout class="QFormLayout" name="formLayout_6">
-             <item row="0" column="0" colspan="2">
-              <widget class="QPushButton" name="AImodelsCreateButton">
-               <property name="text">
-                <string>Export</string>
-               </property>
-              </widget>
-             </item>
-            </layout>
-           </widget>
-          </item>
-          <item row="11" column="0">
-           <spacer name="horizontalSpacer_7">
-            <property name="orientation">
-             <enum>Qt::Horizontal</enum>
-            </property>
-            <property name="sizeHint" stdset="0">
-             <size>
-              <width>40</width>
-              <height>20</height>
-             </size>
-            </property>
-           </spacer>
-          </item>
-          <item row="12" column="0" colspan="2">
+          <item row="7" column="0" colspan="2">
            <widget class="ctkCollapsibleButton" name="curveCollapsibleButton">
             <property name="text">
              <string>Create and Adjust Curves</string>
@@ -366,7 +155,7 @@
             </layout>
            </widget>
           </item>
-          <item row="13" column="0">
+          <item row="8" column="0">
            <spacer name="horizontalSpacer">
             <property name="orientation">
              <enum>Qt::Horizontal</enum>
@@ -379,7 +168,7 @@
             </property>
            </spacer>
           </item>
-          <item row="14" column="0" colspan="2">
+          <item row="9" column="0" colspan="2">
            <widget class="ctkCollapsibleButton" name="expimpCollapsibleButton">
             <property name="text">
              <string>Adjust and Export/Import Slices</string>
@@ -594,7 +383,7 @@
             </layout>
            </widget>
           </item>
-          <item row="15" column="0">
+          <item row="10" column="0">
            <spacer name="horizontalSpacer_10">
             <property name="orientation">
              <enum>Qt::Horizontal</enum>
@@ -607,7 +396,7 @@
             </property>
            </spacer>
           </item>
-          <item row="16" column="0" colspan="2">
+          <item row="11" column="0" colspan="2">
            <widget class="ctkCollapsibleButton" name="selectedCollapsibleButton">
             <property name="text">
              <string>Display and Export Selected Slices to png/pdf</string>
@@ -657,7 +446,7 @@
             </layout>
            </widget>
           </item>
-          <item row="17" column="0">
+          <item row="12" column="0">
            <spacer name="horizontalSpacer_2">
             <property name="orientation">
              <enum>Qt::Horizontal</enum>
@@ -670,7 +459,7 @@
             </property>
            </spacer>
           </item>
-          <item row="20" column="0" colspan="2">
+          <item row="15" column="0" colspan="2">
            <widget class="ctkCollapsibleButton" name="modelcurveCollapsibleButton">
             <property name="text">
              <string>Models and Curves</string>
@@ -726,7 +515,7 @@
             </layout>
            </widget>
           </item>
-          <item row="22" column="0">
+          <item row="17" column="0">
            <spacer name="horizontalSpacer_4">
             <property name="orientation">
              <enum>Qt::Horizontal</enum>
@@ -739,7 +528,7 @@
             </property>
            </spacer>
           </item>
-          <item row="23" column="0" colspan="2">
+          <item row="18" column="0" colspan="2">
            <widget class="qMRMLCollapsibleButton" name="statCollapsibleButton">
             <property name="text">
              <string>Segments Computations</string>
@@ -748,7 +537,7 @@
              <item row="1" column="0">
               <widget class="QLabel" name="label_5">
                <property name="text">
-                <string>Select Segmantation:</string>
+                <string>Select Segmentation:</string>
                </property>
               </widget>
              </item>
@@ -830,14 +619,14 @@
             </layout>
            </widget>
           </item>
-          <item row="24" column="0">
+          <item row="19" column="0">
            <widget class="QLabel" name="volumeDimensionsLabel">
             <property name="text">
              <string/>
             </property>
            </widget>
           </item>
-          <item row="24" column="1">
+          <item row="19" column="1">
            <spacer name="verticalSpacer">
             <property name="orientation">
              <enum>Qt::Vertical</enum>
@@ -850,21 +639,21 @@
             </property>
            </spacer>
           </item>
-          <item row="29" column="0">
+          <item row="24" column="0">
            <widget class="QLabel" name="voxelSpacingLabel">
             <property name="text">
              <string/>
             </property>
            </widget>
           </item>
-          <item row="63" column="0">
+          <item row="58" column="0">
            <widget class="Line" name="line_5">
             <property name="orientation">
              <enum>Qt::Horizontal</enum>
             </property>
            </widget>
           </item>
-          <item row="70" column="0">
+          <item row="65" column="0">
            <widget class="Line" name="line_6">
             <property name="orientation">
              <enum>Qt::Horizontal</enum>

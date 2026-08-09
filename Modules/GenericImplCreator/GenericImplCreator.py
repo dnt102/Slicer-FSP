@@ -4,9 +4,11 @@ resourcesPath = os.path.join(os.path.dirname(__file__), "Resources")
 if resourcesPath not in sys.path:
     sys.path.append(resourcesPath)
 
-import MIS7XD_libUp
-import MIS7XD_libLow
-
+##import MIS7XD_libUp
+##import MIS7XD_libLow
+##import MIS7XD_lib
+import glob
+import json
 from typing import Annotated, Optional
 import qt
 import vtk
@@ -23,12 +25,27 @@ from slicer.parameterNodeWrapper import (
     parameterNodeWrapper,
     WithinRange,
 )
-
+import ModelRegistration
 import random
 import numpy as np
 
-# GenericImplCreator
-#
+
+
+greek_to_latin = {
+            'Α':'A','Β':'V','Γ':'G','Δ':'D','Ε':'E','Ζ':'Z','Η':'I','Θ':'Th',
+            'Ι':'I','Κ':'K','Λ':'L','Μ':'M','Ν':'N','Ξ':'X','Ο':'O','Π':'P',
+            'Ρ':'R','Σ':'S','Τ':'T','Υ':'Y','Φ':'F','Χ':'Ch','Ψ':'Ps','Ω':'O',
+            'α':'a','β':'v','γ':'g','δ':'d','ε':'e','ζ':'z','η':'i','θ':'th',
+            'ι':'i','κ':'k','λ':'l','μ':'m','ν':'n','ξ':'x','ο':'o','π':'p',
+            'ρ':'r','σ':'s','ς':'s','τ':'t','υ':'y','φ':'f','χ':'ch','ψ':'ps','ω':'o',
+            'ά':'a','έ':'e','ί':'i','ό':'o','ύ':'y','ή':'i','ώ':'o',
+            'ϊ':'i','ΐ':'i','ϋ':'y','ΰ':'y'
+        }
+
+def greek_to_latin_transliterate(text):
+    return ''.join(greek_to_latin.get(ch, ch) for ch in text)
+
+
 
 class GenericImplCreator(ScriptedLoadableModule):
     """Uses ScriptedLoadableModule base class, available at:
@@ -72,6 +89,12 @@ class GenericImplCreatorParameterNode:
     selectimplantsystemcomboBox: str = "None"
     selectimplantcomboBox: str = "None"
     locationcomboBox: str = "None"
+    plainpointListComboBox:str = "None"
+
+    newBrandNameLineEdit:str = "None"
+    newSystemNameLineEdit:str = "None"
+    newSizeLineEdit:str = "None"
+
 
     # UI numeric/bool settings
     tubeRadiusSpinbox: Annotated[float, WithinRange(0.0, 10.0)] = 0.0
@@ -79,8 +102,18 @@ class GenericImplCreatorParameterNode:
     tubeCappingCheckBox: bool = True
     pointDistanceSpinBox: Annotated[float, WithinRange(0.0, 100.0)] = 0.0
 
+    dTopSpinBox: Annotated[float, WithinRange(0.0, 99.9)] = 0.0
+    dBaseSpinBox: Annotated[float, WithinRange(0.0, 99.9)] = 0.0
+    lengthSpinBox: Annotated[float, WithinRange(0.0, 99.9)] = 0.0
+    ringODSpinBox: Annotated[float, WithinRange(0.0, 99.9)] = 8.4
+    ringIDSpinBox: Annotated[float, WithinRange(0.0, 99.9)] = 4.8
+    ringHeightSpinBox: Annotated[float, WithinRange(0.0, 99.9)] = 6.0
+    offsetSpinBox: Annotated[float, WithinRange(0.0, 99.9)] = 0.0
+
+
     # Node selections
     pointListComboBox: slicer.vtkMRMLMarkupsFiducialNode = None
+    
     #markupsToModelComboBox: slicer.vtkMRMLMarkupsToModelNode = None
     #ImplantSubjectHierarchyTreeView:slicer.qMRMLSubjectHierarchyTreeViewNode
     #RestSubjectHierarchyTreeView:slicer.qMRMLSubjectHierarchyTreeViewNode
@@ -99,11 +132,26 @@ class GenericImplCreatorGui:
         selectimplantsystemcomboBox = ui.selectimplantsystemcomboBox
         self.selectimplantcomboBox = ui.selectimplantcomboBox
         self.locationcomboBox = ui.locationcomboBox
+        self.plainpointListComboBox=ui.plainpointListComboBox
+
+        self.newBrandNameLineEdit = ui.newBrandNameLineEdit
+        self.newSystemNameLineEdit = ui.newSystemNameLineEdit
+        self.newSizeLineEdit = ui.newSizeLineEdit
+        
         
         self.tubeRadiusSpinbox = ui.tubeRadiusSpinbox
         self.tubeSidesSpinBox = ui.tubeSidesSpinBox
         self.tubeCappingCheckBox = ui.tubeCappingCheckBox
         self.pointDistanceSpinBox = ui.pointDistanceSpinBox
+
+
+        self.dTopSpinBox= ui.dTopSpinBox
+        self.dBaseSpinBox= ui.dBaseSpinBox
+        self.lengthSpinBox= ui.lengthSpinBox 
+        self.ringIDSpinBox= ui.ringIDSpinBox
+        self.ringHeightSpinBox= ui.ringHeightSpinBox
+        self.offsetSpinBox= ui.offsetSpinBox
+
         
         self.pointListComboBox = ui.pointListComboBox
         #self.markupsToModelComboBox = ui.markupsToModelComboBox
@@ -118,19 +166,6 @@ class GenericImplCreatorGui:
 class GenericImplCreatorWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
 
 
-    greek_to_latin = {
-            'Α':'A','Β':'V','Γ':'G','Δ':'D','Ε':'E','Ζ':'Z','Η':'I','Θ':'Th',
-            'Ι':'I','Κ':'K','Λ':'L','Μ':'M','Ν':'N','Ξ':'X','Ο':'O','Π':'P',
-            'Ρ':'R','Σ':'S','Τ':'T','Υ':'Y','Φ':'F','Χ':'Ch','Ψ':'Ps','Ω':'O',
-            'α':'a','β':'v','γ':'g','δ':'d','ε':'e','ζ':'z','η':'i','θ':'th',
-            'ι':'i','κ':'k','λ':'l','μ':'m','ν':'n','ξ':'x','ο':'o','π':'p',
-            'ρ':'r','σ':'s','ς':'s','τ':'t','υ':'y','φ':'f','χ':'ch','ψ':'ps','ω':'o',
-            'ά':'a','έ':'e','ί':'i','ό':'o','ύ':'y','ή':'i','ώ':'o',
-            'ϊ':'i','ΐ':'i','ϋ':'y','ΰ':'y'
-        }
-
-    def greek_to_latin_transliterate(self, text):
-        return ''.join(self.greek_to_latin.get(ch, ch) for ch in text)
     
     """Uses ScriptedLoadableModuleWidget base class, available at:
 
@@ -142,10 +177,6 @@ class GenericImplCreatorWidget(ScriptedLoadableModuleWidget, VTKObservationMixin
 
 
 
-
-
-
-
     def __init__(self, parent=None) -> None:
         """Called when the user opens the module the first time and the widget is initialized."""
         ScriptedLoadableModuleWidget.__init__(self, parent)
@@ -153,6 +184,10 @@ class GenericImplCreatorWidget(ScriptedLoadableModuleWidget, VTKObservationMixin
         self.logic = None
         self._parameterNode = None
         self._parameterNodeGuiTag = None
+        
+        # Κρατάμε το tag του observer για να μπορούμε να τον αφαιρέσουμε μετά
+        self.observedPointListNode = None  # Κρατάει το node που παρακολουθούμε
+        self.pointListObserverTag = None   # Κρατάει το ID του observer
 
     def setup(self) -> None:
         """Called when the user opens the module the first time and the widget is initialized."""
@@ -189,8 +224,8 @@ class GenericImplCreatorWidget(ScriptedLoadableModuleWidget, VTKObservationMixin
         self.addObserver(slicer.mrmlScene, slicer.mrmlScene.EndCloseEvent, self.onSceneEndClose)
        
 
-        # Other connections, buttons , functions
-        self.ui.selectimplantsystemcomboBox.currentTextChanged.connect(self.update_implant_list)
+        # Other connections, buttons , functions       
+        
                 
         self.ui.preimplant_applyButton.clicked.connect(self.onApply)
         self.ui.modifypointsButton.clicked.connect(self.onmodifypoints)
@@ -204,19 +239,27 @@ class GenericImplCreatorWidget(ScriptedLoadableModuleWidget, VTKObservationMixin
         self.FilterTreeItems()
         self.FilterTreeItems_2()
 
-        self.ui.generateimplantup.connect("clicked(bool)", self.create_up_generic_implant)
-        self.ui.generateimplantlow.connect("clicked(bool)", self.create_low_generic_implant)
+        self.ui.generateimplant.connect("clicked(bool)", self.createGenericImplant)
+
+
+
+        
         self.ui.exportlocButton.connect("clicked(bool)", self.onredexport)
         self.ui.importlocButton.connect("clicked(bool)", self.onredreset)
         self.ui.exportimplButton.connect("clicked(bool)",self.implant_coords_exp)
         self.ui.importimplButton.connect("clicked(bool)",self.implant_coords_imp)
-        self.ui.homeButton.connect("clicked(bool)", self.onhomeButton)
+
         self.ui.implantstreeButton.connect("clicked(bool)", self.onimplantstreeButton)
         self.ui.modelpoint2Button.connect("clicked(bool)", self.onmodelpoint2Button)
+
+        self.ui.delimpl.connect("clicked(bool)", self.cleanupImplant)        
 
         self.retrievepatient()
         
         self.ui.pointListComboBox.nodeAdded.connect(self.onnewpoint)
+
+        
+        self.ui.plainpointListComboBox.currentTextChanged.connect(self.syncPlainToNodeCombo)        
         
         self.ui.markupsToModelComboBox.currentNodeChanged.connect(self.onMarkupsToModelNodeChanged)
         self.ui.markupsToModelComboBox.nodeAdded.connect(self.onNodAdd)
@@ -229,46 +272,178 @@ class GenericImplCreatorWidget(ScriptedLoadableModuleWidget, VTKObservationMixin
         self.ui.label_13.hide()
         self.ui.tubeCappingCheckBox.hide()
 
-
-        self.populate_location_List()
-        self.populate_jaw_List()
-        self.populate_brand_List()
-        self.populate_impl_system_List()
-        self.populate_mis_7XD_List()
-        self.homeButton()
-
-        self.ui.widescreenButton.connect("clicked(bool)", self.onwidescreenButton)
-        self.ui.custom1screenButton.connect("clicked(bool)", self.customlayout1)
-        self.ui.redcreenButton.connect("clicked(bool)", self.onredcreenButton)
-        self.ui.dscreenButton.connect("clicked(bool)", self.ondscreenButton)
-
-        self.widescreenButton()
-        self.custom1screenButton()
-        self.redcreenButton()
-        self.dscreenButton()
-
-        self.ui.dentimButton.connect("clicked(bool)", self.ondentimButton)
-        self.ui.registButton.connect("clicked(bool)", self.onregistButton)
-        self.ui.virtprButton.connect("clicked(bool)", self.onvirtprButton)
+        self.ui.pointListComboBox.hide()
         
+        self.populate_locationList()
+        self.populate_jaw_List()
+        self.populate_Point_List()        
+        self.getAvailableSystems()        
+        self.refreshBrands()
 
-        self.dentimButton()
-        self.registButton()
-        self.virtprButton()
+       
+        availableFiles = self.getAvailableSystems() 
+
+        allBrands = set()
+        for fileName in availableFiles:
+            data = self.loadLibraryData(fileName)
+            if data and "Brand" in data:
+                allBrands.add(data["Brand"])
+
+        
+        self.ui.selectbrandcomboBox.clear()
+        if allBrands:
+            self.ui.selectbrandcomboBox.addItems(sorted(list(allBrands)))
 
 
-        self.dataButton()
-        self.ui.databutton.connect("clicked(bool)", self.ondataButton)         
+        self.ui.saveNewImplantButton.connect("clicked(bool)", self.onSaveNewImplant)
 
+        # 3. Σύνδεση Events
+        
+        self.ui.selectbrandcomboBox.connect('currentIndexChanged(int)', self.updateSystems)
+        self.ui.selectbrandcomboBox.currentIndexChanged.connect(self.updateSystems)
+        self.ui.selectimplantsystemcomboBox.currentIndexChanged.connect(self.updateImplantSizes)
+        self.ui.selectimplantcomboBox.currentIndexChanged.connect(self.updateImplantSizes)        
+        self.ui.pointListComboBox.connect("currentNodeChanged(vtkMRMLNode*)", self.onPointListChanged)
+        
+        
         self.initializeParameterNode()
 
-    def dataButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "giOSData.png"))
-        self.ui.databutton.setIcon(icon)           
+
+    def refreshBrands(self):
+        """Διαβάζει όλα τα JSON και γεμίζει το πρώτο ComboBox (Brands)"""
+        availableFiles = self.getAvailableSystems()
+        allBrands = set()
+        
+        for fileName in availableFiles:
+            data = self.loadLibraryData(fileName)
+            if data and "Brand" in data:
+                allBrands.add(data["Brand"])
+        
+        self.ui.selectbrandcomboBox.blockSignals(True)
+        self.ui.selectbrandcomboBox.clear()
+        if allBrands:
+            self.ui.selectbrandcomboBox.addItems(sorted(list(allBrands)))
+        else:
+            self.ui.selectbrandcomboBox.addItem("None Found")
+        self.ui.selectbrandcomboBox.blockSignals(False)
+        
+        
+        self.updateSystems()
+
+            
+        
+    def getAvailableSystems(self):
+        """Επιστρέφει μια λίστα με τα ονόματα των διαθέσιμων JSON αρχείων"""
+        libPath = self.resourcePath("Libraries")
+        if not os.path.exists(libPath):
+            os.makedirs(libPath)
+            
+        # Παίρνει όλα τα .json αρχεία
+        files = glob.glob(os.path.join(libPath, "*.json"))
+        # Επιστρέφει μόνο τα ονόματα (π.χ. "MIS_Seven") χωρίς το .json
+        print([os.path.splitext(os.path.basename(f))[0] for f in files])
+        return [os.path.splitext(os.path.basename(f))[0] for f in files]
+
+    def loadLibraryData(self, fileName):
+        filePath = os.path.join(self.resourcePath("Libraries"), f"{fileName}.json")
+        try:
+            with open(filePath, 'r', encoding='utf-8') as f:
+                full_data = json.load(f)
+                return full_data 
+        except Exception as e:
+            print(f"Error: {e}")
+            return None    
+
+
+    def onSaveNewImplant(self):
+        brandName = self.ui.newBrandNameLineEdit.text
+        systemName = self.ui.newSystemNameLineEdit.text
+        sizeName = self.ui.newSizeLineEdit.text
+        
+        # 1. Φόρτωση υπαρχόντων δεδομένων ή δημιουργία νέου σκελετού
+        currentFileContent = self.loadLibraryData(systemName)
+        
+        if not currentFileContent: # Αν το αρχείο δεν υπάρχει
+            currentFileContent = {
+                "Brand": brandName,
+                "System": systemName,
+                "Sizes": {}
+            }
+        
+        # 2. Προσθήκη/Ενημέρωση του μεγέθους μέσα στο "Sizes"
+        currentFileContent["Sizes"][sizeName] = {
+            "D_top": self.ui.dTopSpinBox.value,
+            "D_base": self.ui.dBaseSpinBox.value,
+            "L": self.ui.lengthSpinBox.value,
+            "Offset": self.ui.offsetSpinBox.value,
+            "Ring_OD": self.ui.ringODSpinBox.value,  
+            "Ring_ID": self.ui.ringIDSpinBox.value,  
+            "Ring_H": self.ui.ringHeightSpinBox.value 
+        }
+        
+        # 3. Αποθήκευση
+        libPath = self.resourcePath("Libraries")
+        safe_name = systemName.replace("/", "_").replace("\\", "_")
+        filePath = os.path.join(libPath, f"{safe_name}.json")
+        
+        with open(filePath, 'w', encoding='utf-8') as f:
+            json.dump(currentFileContent, f, indent=4)
+            
+        slicer.util.infoDisplay("Η βιβλιοθήκη ενημερώθηκε!")
+        self.refreshBrands()
     
-    def ondataButton(self):
-        slicer.util.selectModule("OralSurgData")
-        slicer.util.reloadScriptedModule("OralSurgData")
+
+    def updateSystems(self):
+        selectedBrand = self.ui.selectbrandcomboBox.currentText
+        if not selectedBrand:
+            return
+        availableFiles = self.getAvailableSystems()
+        
+        systemsForThisBrand = []
+        for fileName in availableFiles:
+            data = self.loadLibraryData(fileName)
+            if data and data.get("Brand") == selectedBrand:
+                # Χρησιμοποιούμε το όνομα του αρχείου ή το εσωτερικό "System" name
+                systemsForThisBrand.append(data.get("System", fileName))
+                
+        self.ui.selectimplantsystemcomboBox.blockSignals(True) 
+        self.ui.selectimplantsystemcomboBox.clear()
+        self.ui.selectimplantsystemcomboBox.addItems(systemsForThisBrand)
+        self.ui.selectimplantsystemcomboBox.blockSignals(False)
+        
+        self.updateImplantSizes()
+        
+
+    def updateImplantSizes(self):
+        systemName = self.ui.selectimplantsystemcomboBox.currentText
+        if not systemName:
+            return
+            
+        fullData = self.loadLibraryData(systemName)
+        if fullData and "Sizes" in fullData:
+            self.currentData = fullData["Sizes"]            
+            
+            if self.ui.selectimplantcomboBox.count == 0 or \
+               self.ui.selectimplantcomboBox.itemText(0) not in self.currentData:
+                self.ui.selectimplantcomboBox.blockSignals(True)
+                self.ui.selectimplantcomboBox.clear()
+                self.ui.selectimplantcomboBox.addItems(list(self.currentData.keys()))
+                self.ui.selectimplantcomboBox.blockSignals(False)
+
+            selected_implant = self.ui.selectimplantcomboBox.currentText
+            spec = self.currentData.get(selected_implant)
+            
+            if spec:
+                # Ενημέρωση των SpinBoxes (Auto-population)
+                self.ui.dTopSpinBox.setValue(float(spec.get('D_top', 0.0)))
+                self.ui.dBaseSpinBox.setValue(float(spec.get('D_base', 0.0)))
+                self.ui.lengthSpinBox.setValue(float(spec.get('L', 0.0)))
+                self.ui.offsetSpinBox.setValue(float(spec.get('Offset', 0.0)))
+                
+                # Ring SpinBoxes
+                self.ui.ringODSpinBox.setValue(float(spec.get('Ring_OD', 8.4)))
+                self.ui.ringIDSpinBox.setValue(float(spec.get('Ring_ID', 4.8)))
+                self.ui.ringHeightSpinBox.setValue(float(spec.get('Ring_H', 6.0)))
 
 
     def onimplantstreeButton(self):
@@ -278,104 +453,46 @@ class GenericImplCreatorWidget(ScriptedLoadableModuleWidget, VTKObservationMixin
     def onmodelpoint2Button(self):
         self.FilterTreeItems_2()
 
-    def dentimButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "giDentImplIm.png"))
-        self.ui.dentimButton.setIcon(icon)
 
-    def registButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "giRegisterMod.png"))
-        self.ui.registButton.setIcon(icon)
 
-    def virtprButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "giVirtualPr.png"))
-        self.ui.virtprButton.setIcon(icon)      
 
-    def ondentimButton(self):
-        slicer.util.selectModule("DentImplImaging")
-        #slicer.util.reloadScriptedModule("DentImplImaging")
+    def populate_Point_List(self):                    
 
-    def onregistButton(self):
-        slicer.util.selectModule("RegisterModule")
-        #slicer.util.reloadScriptedModule("RegisterModule")
-
-    def onvirtprButton(self):
-        slicer.util.selectModule("VirtualProsth")
-        #slicer.util.reloadScriptedModule("VirtualProsth")
-        
-    def homeButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "giOrSurgMod.png"))
-        self.ui.homeButton.setIcon(icon)
-        
-    def onhomeButton(self):
-        slicer.util.selectModule("OralSurgModuleHome")
-        #slicer.util.reloadScriptedModule("OralSurgModuleHome")
-
-    def widescreenButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "giws.png"))        
-        self.ui.widescreenButton.setIcon(icon)
-
-    def custom1screenButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "gics.png"))
-        self.ui.custom1screenButton.setIcon(icon)
-
-    def redcreenButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "gired.png"))
-        self.ui.redcreenButton.setIcon(icon)
-
-    def dscreenButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "gi3d.png"))
-        self.ui.dscreenButton.setIcon(icon)
-
-    def onwidescreenButton(self):
-        slicer.app.layoutManager().setLayout(slicer.vtkMRMLLayoutNode.SlicerLayoutConventionalWidescreenView)
-
-    def onredcreenButton(self):
-        slicer.app.layoutManager().setLayout(slicer.vtkMRMLLayoutNode.SlicerLayoutOneUpRedSliceView)
-
-    def ondscreenButton(self):
-        slicer.app.layoutManager().setLayout(slicer.vtkMRMLLayoutNode.SlicerLayoutOneUp3DView)
-        
-
-    def populate_location_List(self):                    
-
-        location_list= ['None',
-                '17', '16', '15', '14', '13','12','11',
-                '21', '22', '23', '24', '25','26','27',
-                '37', '36', '35', '34', '33','32','31',
-                '41', '42', '43', '44', '45','46','47'
+        Point_list= ['None',
+                '#18p', '#17p', '#16p', '#15p', '#14p','#13p','#12p','#11p',
+                '#21p', '#22p', '#23p', '#24p', '#25p','#26p','#27p','#28p',
+                '#38p', '#37p', '#36p', '#35p', '#34p','#33p','#32p','#31p',
+                '#41p', '#42p', '#43p', '#44p', '#45p','#46p','#47p','#48p',
+                '#RPTp', 'LPTp', 'RZG1p', 'LZG1p','RZG2p','LZG2p' 
                 ]       
+        for point in Point_list:
+            self.ui.plainpointListComboBox.addItem(point)
+
+
+    def populate_locationList(self):
+
+        location_list= ['None',                        
+                        '#18', '#17', '#16', '#15', '#14', '#13','#12','#11',
+                        '#21', '#22', '#23', '#24', '#25','#26','#27','#28',
+                        '#38', '#37', '#36', '#35', '#34', '#33','#32','#31',
+                        '#41', '#42', '#43', '#44', '#45','#46','#47','#48',
+                        'L#1','L#2','L#3','L#4','L#5','L#6','L#7','L#8',
+                        'L#9','L#10','L#11','L#12','L#13','L#14','L#15','L#16',
+                        'L#17','L#18','L#19','L#20','L#21','L#22','L#23','L#24',
+                        'L#25','L#26','L#27','L#28','L#29','L#30','L#31','L#32'
+                        ]                                             
+                                        
+                  
         for loc in location_list:
             self.ui.locationcomboBox.addItem(loc)
-            
-            
+             
+
+
     def populate_jaw_List(self):
-        
-        jaw_list=['None', 'Upper', 'Lower']
-        for jaw in jaw_list:
-            self.ui.selectjawcomboBox.addItem(jaw)
-
-            
-    def populate_brand_List(self):            
-
-        brand_name_list=['None', 'Dentsply Sirona']
-        for brand_name in brand_name_list:
-            self.ui.selectbrandcomboBox.addItem(brand_name)
+        self.ui.selectjawcomboBox.clear()
+        self.ui.selectjawcomboBox.addItems(['None', 'Upper', 'Lower'])
 
 
-    def populate_impl_system_List(self):
-            
-        implant_system_list = ['None', 'MIS_7 Implant System']
-        for implant_system in implant_system_list:
-            self.ui.selectimplantsystemcomboBox.addItem(implant_system)
-            
-    def populate_mis_7XD_List(self):
-                
-        self.mis_7_XD_implant_list = ['None',
-                                 '3.3/10', '3.3/11.5', '3.3/13', '3.3/16',
-                                 '3.75/8', '3.75/10', '3.75/11.5', '3.75/13', '3.75/16',
-                                 '4.2/6', '4.2/8', '4.2/10', '4.2/11.5', '4.2/13', '4.2/16',
-                                 '5/6', '5/8', '5/10', '5/11.5', '5/13', '5/16',
-                                 '6/6', '6/8', '6/10', '6/11.5', '6/13']   
 
     def greek(self):
         icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "gigr.png"))        
@@ -394,7 +511,8 @@ class GenericImplCreatorWidget(ScriptedLoadableModuleWidget, VTKObservationMixin
         self.ui.label_16.setText("Σημεία:")        
         self.ui.label_15.setText("Ακτίνα:")        
         self.ui.label_12.setText("Μήκος:")
-        self.ui.label_10.setText("Θέση:")        
+        self.ui.label_10.setText("Θέση:")
+        self.ui.label_22.setText("Απόσταση από ΚΦΝ:") 
         self.ui.exportlocButton.setText("Εξαγωγή Τομής")        
         self.ui.importlocButton.setText("Εισαγωγή Τομής")
         self.ui.exportimplButton.setText("Εξαγωγή Εμφυτεύματος")
@@ -405,8 +523,8 @@ class GenericImplCreatorWidget(ScriptedLoadableModuleWidget, VTKObservationMixin
         self.ui.label_6.setText("Εμπορικό όνομα:")        
         self.ui.label_9.setText("Εμφυτευματκό Σύστημα:")        
         self.ui.label_8.setText("Μοντέλο Εμφυτεύματος:")        
-        self.ui.generateimplantup.setText("Δημιουργία Εμφυτεύματος(Άνω Γνάθου)")
-        self.ui.generateimplantlow.setText("Δημιουργία Εμφυτεύματος(Κάτω Γνάθου)")
+        self.ui.generateimplant.setText("Δημιουργία Εμφυτεύματος")
+        self.ui.delimpl.setText("Διαγραφή Εμφυτεύματος")
         
 
 
@@ -419,7 +537,8 @@ class GenericImplCreatorWidget(ScriptedLoadableModuleWidget, VTKObservationMixin
         self.ui.label_16.setText("Points:")        
         self.ui.label_14.setText("Radius:")        
         self.ui.label_12.setText("Length:")
-        self.ui.label_10.setText("Location:")        
+        self.ui.label_10.setText("Location:")
+        self.ui.label_22.setText("Distance from MC:") 
         self.ui.exportlocButton.setText("Export Slice")        
         self.ui.importlocButton.setText("Import Slice")
         self.ui.exportimplButton.setText("Export Implant")
@@ -430,8 +549,40 @@ class GenericImplCreatorWidget(ScriptedLoadableModuleWidget, VTKObservationMixin
         self.ui.label_6.setText("Brand Name:")        
         self.ui.label_9.setText("Implant System:")        
         self.ui.label_8.setText("Implant Model:")        
-        self.ui.generateimplantup.setText("Create Implant(Upper jaw)")
-        self.ui.generateimplantlow.setText("Create Implant(Lower jaw)")
+        self.ui.generateimplant.setText("Create Implant")
+        self.ui.delimpl.setText("Delete Implant")       
+
+
+
+
+
+    def syncPlainToNodeCombo(self, selectedText):
+        if not selectedText or selectedText == "None":
+            self.ui.pointListComboBox.setCurrentNode(None)
+            return
+
+        # 1. ΑΣΦΑΛΗΣ ΑΝΑΖΗΤΗΣΗ (Δεν πετάει error αν δεν το βρει)
+        node = slicer.mrmlScene.GetFirstNodeByName(selectedText)
+        
+        # 2. ΑΝ ΔΕΝ ΥΠΑΡΧΕΙ, ΤΟ ΔΗΜΙΟΥΡΓΟΥΜΕ ΤΩΡΑ
+        if not node:
+            print(f"Node {selectedText} not found. Creating new one...")
+            node = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLMarkupsFiducialNode", selectedText)
+            node.CreateDefaultDisplayNodes()
+            node.GetDisplayNode().SetSelectedColor(0, 1, 0) # Πράσινο χρώμα
+
+        # 3. ΕΝΗΜΕΡΩΣΗ ΤΟΥ ΚΡΥΦΟΥ NODE COMBOBOX
+        # Εφόσον πλέον το node σίγουρα υπάρχει (είτε βρέθηκε είτε δημιουργήθηκε),
+        # το περνάμε στο παλιό widget.
+        self.ui.pointListComboBox.setCurrentNode(node)
+        
+        # 4. ΕΝΕΡΓΟΠΟΙΗΣΗ ΤΟΥ PLACE MODE
+        selectionNode = slicer.mrmlScene.GetNodeByID("vtkMRMLSelectionNodeCombination")
+        if selectionNode:
+            selectionNode.SetReferenceActivePlaceNodeClassName("vtkMRMLMarkupsFiducialNode")
+            selectionNode.SetActivePlaceNodeID(node.GetID())
+            
+        slicer.modules.markups.logic().StartPlaceMode(1)
 
 
     def retrievepatient(self):
@@ -461,7 +612,7 @@ class GenericImplCreatorWidget(ScriptedLoadableModuleWidget, VTKObservationMixin
         patientName = (patient_itemList[0])[:20]
 
         # Μετατροπή ελληνικών χαρακτήρων σε λατινικούς
-        latinPatientName = self.greek_to_latin_transliterate(patientName)
+        latinPatientName = greek_to_latin_transliterate(patientName)
 
         # Sanitize patient name for filesystem
         safePatientName = re.sub(r'[^A-Za-z0-9_\- ]+', '_', latinPatientName).strip()
@@ -681,6 +832,50 @@ class GenericImplCreatorWidget(ScriptedLoadableModuleWidget, VTKObservationMixin
 
 
 
+    def cleanupImplant(self):
+
+        # Παίρνουμε όλα τα nodes της σκηνής
+        all_nodes = slicer.mrmlScene.GetNodes()
+
+        # Λίστα για να αποθηκεύσουμε προσωρινά τα nodes προς διαγραφή 
+        # (για να μη χαλάσει το indexing του loop καθώς σβήνουμε)
+        nodes_to_remove = []
+        keyword=self.ui.locationcomboBox.currentText
+
+        for i in range(all_nodes.GetNumberOfItems()):
+            node = all_nodes.GetItemAsObject(i)
+            # Ελέγχουμε αν το όνομα ξεκινάει με το keyword            
+            if node.GetName().startswith(keyword):
+                nodes_to_remove.append(node)
+
+        # Διαγραφή των nodes που βρέθηκαν        
+        
+        for node in nodes_to_remove:
+            slicer.mrmlScene.RemoveNode(node)
+        
+        self.ui.plainpointListComboBox.setCurrentText('None')
+        print(f"Διαγράφηκαν {len(nodes_to_remove)} nodes.")
+
+
+##    def cleanupImplant(self):
+##        keyword = self.ui.locationcomboBox.currentText # π.χ. "11"
+##        all_nodes = slicer.mrmlScene.GetNodesByClass("vtkMRMLNode")
+##        nodes_to_remove = []
+##
+##        for i in range(all_nodes.GetNumberOfItems()):
+##            node = all_nodes.GetItemAsObject(i)
+##            # Ελέγχουμε αν έχει ΤΑΥΤΟΧΡΟΝΑ το δικό μας ID και τη σωστή θέση
+##            creator = node.GetAttribute("CreatedBy")
+##            loc = node.GetAttribute("Location")
+##            
+##            if creator == "MyDentalModule" and loc == keyword:
+##                nodes_to_remove.append(node)
+##
+##        for node in nodes_to_remove:
+##            slicer.mrmlScene.RemoveNode(node)
+##            
+
+
     def implant_coords_exp(self):
 
         slicer_base = slicer.app.slicerHome   
@@ -737,6 +932,18 @@ class GenericImplCreatorWidget(ScriptedLoadableModuleWidget, VTKObservationMixin
 
 
     def onMarkupsToModelNodeChanged(self):
+
+        # Καθαρισμός ενεργού placement πριν το update
+        selectionNode = slicer.mrmlScene.GetNodeByID("vtkMRMLSelectionNodeCombination")
+        if selectionNode:
+            selectionNode.SetActivePlaceNodeID("")
+        
+        interactionNode = slicer.app.applicationLogic().GetInteractionNode()
+        if interactionNode:
+            interactionNode.SetCurrentInteractionMode(slicer.vtkMRMLInteractionNode.ViewTransform)        
+
+        
+
         self.currentMarkupsToModelNode = self.ui.markupsToModelComboBox.currentNode()
 
         if self.currentMarkupsToModelNode:
@@ -754,6 +961,10 @@ class GenericImplCreatorWidget(ScriptedLoadableModuleWidget, VTKObservationMixin
 
 
     def updateUI(self):
+
+        
+         
+        
         if not self.currentMarkupsToModelNode:
             # Reset UI to defaults
             self.ui.tubeRadiusSpinbox.setValue(0)
@@ -761,7 +972,7 @@ class GenericImplCreatorWidget(ScriptedLoadableModuleWidget, VTKObservationMixin
             self.ui.tubeCappingCheckBox.setChecked(True)
             self.ui.pointDistanceSpinBox.setValue(0)
             self.ui.pointListComboBox.setCurrentNode(None)
-            self.ui.locationcomboBox.setCurrentText("None")
+            self.ui.locationcomboBox.setCurrentText("None")            
             return
 
         # Restore tube parameters
@@ -783,10 +994,21 @@ class GenericImplCreatorWidget(ScriptedLoadableModuleWidget, VTKObservationMixin
 
         # Restore input node
         inputNode = self.currentMarkupsToModelNode.GetInputNode()
+
+
+        # ΜΠΛΟΚΑΡΟΥΜΕ τα σήματα για να μην τρέξει η syncPlainToNodeCombo
+        self.ui.plainpointListComboBox.blockSignals(True)
+        
         if inputNode:
+            self.ui.plainpointListComboBox.setCurrentText(inputNode.GetName())
+            
             self.ui.pointListComboBox.setCurrentNode(inputNode)
         else:
             self.ui.pointListComboBox.setCurrentNode(None)
+            self.ui.plainpointListComboBox.setCurrentText("None")
+
+            # ΞΕΚΛΕΙΔΩΝΟΥΜΕ τα σήματα
+        self.ui.plainpointListComboBox.blockSignals(False)
 
 
     def onNodAdd(self, addedNode):
@@ -867,8 +1089,103 @@ class GenericImplCreatorWidget(ScriptedLoadableModuleWidget, VTKObservationMixin
     def onnewpoint(self):       
        
         placeModePersistence = 1
-        slicer.modules.markups.logic().StartPlaceMode(placeModePersistence) # Ensure 'Place multiple control points' is active        
+        slicer.modules.markups.logic().StartPlaceMode(placeModePersistence) # Ensure 'Place multiple control points' is active
 
+            
+
+    def onPointListChanged(self, node):
+            """Καλείται αυτόματα όταν ο χρήστης αλλάζει Point List στο UI"""
+            self.startLiveNerveMonitoring(node)
+
+    def startLiveNerveMonitoring(self, pointListNode):
+        # 1. Αν είναι το ίδιο node που ήδη παρακολουθούμε, δεν κάνουμε τίποτα
+        if pointListNode == self.observedPointListNode:
+            return
+            
+        # 2. Αν παρακολουθούσαμε άλλο node πριν, αφαιρούμε τον παλιό observer με ασφάλεια
+        self.stopLiveNerveMonitoring()
+        
+        if not pointListNode:
+            return
+            
+        # 3. Σύνδεση του νέου Observer και αποθήκευση του Node και του Tag
+        self.observedPointListNode = pointListNode
+        self.pointListObserverTag = pointListNode.AddObserver(
+            slicer.vtkMRMLMarkupsNode.PointModifiedEvent, 
+            self.onPointModified
+        )
+        print(f"Ξεκίνησε η live παρακολούθηση για το: {pointListNode.GetName()}")
+        
+        # Κάνουμε και μια πρώτη μέτρηση αμέσως μόλις επιλεγεί
+        self.onPointModified(pointListNode, None)
+
+    def stopLiveNerveMonitoring(self):
+        """Αφαιρεί τον observer από το προηγούμενο node για να μην έχουμε memory leaks"""
+        if self.observedPointListNode and self.pointListObserverTag is not None:
+            try:
+                self.observedPointListNode.RemoveObserver(self.pointListObserverTag)
+                print(f"Σταμάτησε η παρακολούθηση για το: {self.observedPointListNode.GetName()}")
+            except Exception as e:
+                print(f"Σφάλμα κατά την αφαίρεση του observer: {e}")
+                
+        self.observedPointListNode = None
+        self.pointListObserverTag = None
+
+    def onPointModified(self, caller, event):
+        # 1. Λήψη και καθαρισμός κειμένου από το UI
+        selected_jaw = self.ui.selectjawcomboBox.currentText.strip()
+
+        # 2. Ασφαλής έλεγχος αν πρόκειται για την κάτω γνάθο
+        is_lower = "lower" in selected_jaw.lower() or "κάτω" in selected_jaw.lower() or "κατω" in selected_jaw.lower()
+
+        if is_lower:
+            pointListNode = caller
+            if pointListNode.GetNumberOfControlPoints() < 1:
+                return
+
+            # Λήψη του πρώτου σημείου (Point 0) σε World coordinates (RAS)
+            pointWorld = [0.0, 0.0, 0.0]
+            pointListNode.GetNthControlPointPositionWorld(0, pointWorld)
+
+            # Έλεγχος αν υπάρχει το νεύρο
+            nerveNode = slicer.mrmlScene.GetFirstNodeByName("Mandibular canal")
+            if not nerveNode:
+                self.ui.liveDistanceLabel.setText("Νεύρο: Δεν βρέθηκε 'Mandibular canal'")
+                self.ui.liveDistanceLabel.setStyleSheet("color: orange; font-weight: bold;")
+                return
+
+            try:
+                # Υπολογισμός απόστασης
+                nerveSurfaceWorld = nerveNode.GetPolyData()
+                
+                if nerveNode.GetParentTransformNode():
+                    transformModelToWorld = vtk.vtkGeneralTransform()
+                    slicer.vtkMRMLTransformNode.GetTransformBetweenNodes(nerveNode.GetParentTransformNode(), None, transformModelToWorld)
+                    polyTransformToWorld = vtk.vtkTransformPolyDataFilter()
+                    polyTransformToWorld.SetTransform(transformModelToWorld)
+                    polyTransformToWorld.SetInputData(nerveNode.GetPolyData())
+                    polyTransformToWorld.Update()
+                    nerveSurfaceWorld = polyTransformToWorld.GetOutput()
+
+                distanceFilter = vtk.vtkImplicitPolyDataDistance()
+                distanceFilter.SetInput(nerveSurfaceWorld)
+                
+                dist = abs(distanceFilter.EvaluateFunction(pointWorld))
+
+                # Ενημέρωση του UI με οπτική προειδοποίηση
+                self.ui.liveDistanceLabel.setText(f"Απόσταση από νεύρο: {dist:.2f} mm")
+                
+                if dist < 2.0:
+                    self.ui.liveDistanceLabel.setStyleSheet("color: red; font-weight: bold;")
+                else:
+                    self.ui.liveDistanceLabel.setStyleSheet("color: green; font-weight: bold;")
+
+            except Exception as e:
+                print(f"Live distance error: {str(e)}")
+
+        else:
+            # Αν είναι Upper ή οτιδήποτε άλλο, η ετικέτα αδειάζει τελείως
+            self.ui.liveDistanceLabel.setText("")
 
 
 
@@ -878,6 +1195,10 @@ class GenericImplCreatorWidget(ScriptedLoadableModuleWidget, VTKObservationMixin
         numPoints = pointListNode.GetNumberOfControlPoints()
         if numPoints < 2:
             return
+
+        # --- ΑΠΕΝΕΡΓΟΠΟΙΗΣΗ EVENTS ---
+        # Μπλοκάρουμε τα events για να μην ενεργοποιηθεί ο observer την ώρα που αλλάζουμε τα σημεία
+        wasModifying = pointListNode.StartModify() 
 
         points = []
         for i in range(numPoints):
@@ -898,40 +1219,76 @@ class GenericImplCreatorWidget(ScriptedLoadableModuleWidget, VTKObservationMixin
         for point in adjustedPoints:
             pointListNode.AddControlPoint(point)
 
+        # --- ΕΠΑΝΕΝΕΡΓΟΠΟΙΗΣΗ EVENTS ---
+        pointListNode.EndModify(wasModifying)
 
 
-    def alignModelToVector(self, modelNode, pointListNode):
-        import numpy as np
-        import vtk
-
-        pointA = [0.0, 0.0, 0.0]
-        pointB = [0.0, 0.0, 0.0]
-        pointListNode.GetNthControlPointPosition(0, pointA)
-        pointListNode.GetNthControlPointPosition(1, pointB)
-
-        direction = np.array(pointB) - np.array(pointA)
-        direction_norm = np.linalg.norm(direction)
-        if direction_norm == 0:
-            slicer.util.errorDisplay("Control points are identical — cannot compute direction.")
+    def sortPointsByJaw(self, pointListNode, jawType="Lower"):
+        if pointListNode.GetNumberOfControlPoints() < 2:
             return
-        direction_unit = direction / direction_norm
 
-        z_axis = np.array([0, 0, 1])
-        rotation_axis = np.cross(z_axis, direction_unit)
-        rotation_axis_norm = np.linalg.norm(rotation_axis)
-        if rotation_axis_norm != 0:
-            rotation_axis /= rotation_axis_norm
-        angle_rad = np.arccos(np.clip(np.dot(z_axis, direction_unit), -1.0, 1.0))
-        angle_deg = np.degrees(angle_rad)
+        p0 = [0,0,0]
+        p1 = [0,0,0]
+        pointListNode.GetNthControlPointPosition(0, p0)
+        pointListNode.GetNthControlPointPosition(1, p1)
 
-        alignmentTransform = vtk.vtkTransform()
-        alignmentTransform.RotateWXYZ(angle_deg, *rotation_axis)
-        alignmentTransform.Translate(pointA)
+        # Στην κάτω γνάθο, το Crown (p1) πρέπει να είναι πιο "ψηλά" (μεγαλύτερο Z)
+        # Στην άνω γνάθο, το Crown (p1) πρέπει να είναι πιο "χαμηλά" (μικρότερο Z)
+        needs_flip = False
+        if jawType == "Lower" and p0[2] > p1[2]:
+            needs_flip = True
+        elif jawType == "Upper" and p0[2] < p1[2]:
+            needs_flip = True
 
+        if needs_flip:
+            pointListNode.SetNthControlPointPosition(0, p1[0], p1[1], p1[2])
+            pointListNode.SetNthControlPointPosition(1, p0[0], p0[1], p0[2])
+
+
+    
+    def alignModelToVector(self, modelNode, pointListNode, jawType="Lower"):
+           
+        # 1. Λήψη θέσων
+        p_apex = [0.0, 0.0, 0.0]
+        p_crown = [0.0, 0.0, 0.0]
+        pointListNode.GetNthControlPointPosition(0, p_apex)
+        pointListNode.GetNthControlPointPosition(1, p_crown)
+
+        # 2. Υπολογισμός κατεύθυνσης
+        direction = np.array(p_crown) - np.array(p_apex)
+        length = np.linalg.norm(direction)
+        if length == 0: 
+           return None
+        unit_dir = direction / length
+
+        # 3. Αρχικός άξονας μοντέλου
+        source_axis = np.array([0, 0, 1])
+        dot = np.dot(source_axis, unit_dir)
+
+        transform = vtk.vtkTransform()
+
+        # 4. Υπολογισμός περιστροφής (Quaternion-based logic)
+        if dot < -0.999:
+           transform.RotateWXYZ(180, 1, 0, 0)
+        elif dot < 0.999:
+           axis = np.cross(source_axis, unit_dir)
+           axis /= np.linalg.norm(axis)
+           angle = np.degrees(np.arccos(dot))
+           transform.RotateWXYZ(angle, *axis)
+
+        # 5. Μεταφορά στο Apex
+        # ΠΡΟΣΟΧΗ: Το Translate πρέπει να γίνει ΜΕΤΑ το rotation αν θέλεις 
+        # το 0,0,0 του μοντέλου να κάτσει ακριβώς στο p_apex
+        transform.Translate(p_apex) 
+
+        # 6. Δημιουργία και σύνδεση Transform Node
         transformNode = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLTransformNode")
-        transformNode.SetAndObserveTransformToParent(alignmentTransform)
-        modelNode.SetAndObserveTransformNodeID(transformNode.GetID())
+        transformNode.SetAndObserveTransformToParent(transform)
 
+        # Εδώ είναι η διόρθωση που επισήμανες:
+        modelNode.SetAndObserveTransformNodeID(transformNode.GetID()) 
+
+        # Και η επιστροφή του node για μετέπειτα χρήση
         return transformNode
 
 
@@ -995,14 +1352,6 @@ class GenericImplCreatorWidget(ScriptedLoadableModuleWidget, VTKObservationMixin
             tree.setMRMLScene(slicer.mrmlScene)  # Re-attach scene to refresh
     
 
-    # Define the implant list function
-    def update_implant_list(self, selected_brand):
-        
-        self.ui.selectimplantcomboBox.clear() 
-        if selected_brand == 'MIS_7 Implant System':
-            self.ui.selectimplantcomboBox.addItems(self.mis_7_XD_implant_list)
-        else:
-            self.ui.selectimplantcomboBox.addItem('None')
 
 
     def createCenteredSolidTaperedTube(self,D1, D2, length):
@@ -1166,7 +1515,7 @@ class GenericImplCreatorWidget(ScriptedLoadableModuleWidget, VTKObservationMixin
 
 
 
-    def createHollowTaperedTube(self, OD1, OD2, ID1, ID2, height, pointListNode=None):
+    def createHollowTaperedTube(self, OD1, OD2, ID1, ID2, height, pointListNode=None,jawType="Lower"):
         resolution = 60
 
         # Outer bottom circle
@@ -1302,7 +1651,7 @@ class GenericImplCreatorWidget(ScriptedLoadableModuleWidget, VTKObservationMixin
 
         # Align to vector if pointListNode is provided
         if pointListNode:
-            self.alignModelToVector(modelNode, pointListNode)
+            self.alignModelToVector(modelNode, pointListNode,jawType=jawType)
             
         displayNode = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLModelDisplayNode")
         slicer.mrmlScene.AddNode(displayNode)
@@ -1318,7 +1667,7 @@ class GenericImplCreatorWidget(ScriptedLoadableModuleWidget, VTKObservationMixin
         return modelNode, outerBottom, outerTop,innerBottom     
     
 
-    def createimplantcylinder(self, radius, height, resolution, pointListNode=None):
+    def createimplantcylinder(self, radius, height, resolution, pointListNode=None, jawType="Lower"):
         import vtk
         import numpy as np
 
@@ -1361,7 +1710,7 @@ class GenericImplCreatorWidget(ScriptedLoadableModuleWidget, VTKObservationMixin
 
         # Align to vector if pointListNode is provided
         if pointListNode:
-            self.alignModelToVector(modelNode, pointListNode)
+            self.alignModelToVector(modelNode, pointListNode,jawType=jawType)
 
 
         displayNode = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLModelDisplayNode")
@@ -1374,24 +1723,217 @@ class GenericImplCreatorWidget(ScriptedLoadableModuleWidget, VTKObservationMixin
 
         return radius, height, resolution, modelNode   
 
-    def onmodifypoints(self):        
-      
-        pointnode=self.ui.pointListComboBox.currentNode()
-        slicer.mrmlScene.RemoveNode(pointnode)
-        self.ui.pointListComboBox.setCurrentNode(None)
+    def onmodifypoints(self):
+        
+        pointName = self.ui.plainpointListComboBox.currentText
+        
+        
+        node = slicer.mrmlScene.GetFirstNodeByName(pointName)
+        if node:
+            slicer.mrmlScene.RemoveNode(node)
+            print(f"Node {pointName} removed.")
 
-
+        
+        self.ui.plainpointListComboBox.setCurrentText('None')
+        
+        interactionNode = slicer.mrmlScene.GetNodeByID("vtkMRMLInteractionNodeCombination")
+        if interactionNode:
+            interactionNode.SetCurrentInteractionMode(slicer.vtkMRMLInteractionNode.ViewTransform)
+        
+        slicer.util.infoDisplay(f"Points for {pointName} cleared.")
+ 
         for modelNode in slicer.util.getNodesByClass("vtkMRMLModelNode"):
             name = modelNode.GetName()
             if name == self.ui.locationcomboBox.currentText:
                 slicer.mrmlScene.RemoveNode(modelNode)
                 self.FilterTreeItems_2()
 
-    def create_up_generic_implant(self):
-        MIS7XD_libUp.create_generic_implant_MIS7XD(self.ui, self)
 
-    def create_low_generic_implant(self):
-        MIS7XD_libLow.create_generic_implant_MIS7XD(self.ui, self)
+
+    def createGenericImplant(self):
+        """Η κεντρική συνάρτηση δημιουργίας - Με ενσωματωμένο Debugging & strict checks"""
+        
+        # 1. Ασφαλής λήψη δεδομένων από το UI (Υποστηρίζει properties και μεθόδους)
+        try:
+            raw_jaw = self.ui.selectjawcomboBox.currentText
+            if callable(raw_jaw):
+                raw_jaw = raw_jaw()
+        except Exception as e:
+            raw_jaw = ""
+            print(f"[ERROR] Δεν ήταν δυνατή η ανάγνωση του selectjawcomboBox: {str(e)}")
+            
+        raw_jaw = str(raw_jaw).strip() if raw_jaw else ""
+        
+        selected_brand = self.ui.selectbrandcomboBox.currentText
+        selected_system = self.ui.selectimplantsystemcomboBox.currentText
+        selected_implant = self.ui.selectimplantcomboBox.currentText
+        location_text = self.ui.locationcomboBox.currentText
+        pointListNode = self.ui.pointListComboBox.currentNode() 
+
+        # --- ΚΡΙΣΙΜΟ: Απόλυτα αυστηρή κανονικοποίηση της Γνάθου ---
+        raw_jaw_lower = raw_jaw.lower()
+        is_lower = False
+        
+        if any(word in raw_jaw_lower for word in ["κάτω", "κατω", "lower"]):
+            is_lower = True
+        elif any(word in raw_jaw_lower for word in ["άνω", "ανω", "upper"]):
+            is_lower = False
+        else:
+            # Fallback σε περίπτωση που η ετικέτα είναι άδεια ή περίεργη
+            is_lower = False 
+
+        normalized_jaw = "Lower" if is_lower else "Upper"
+
+        # --- ΕΚΤΥΠΩΣΗ DEBUGGING ΣΤΗΝ ΚΟΝΣΟΛΑ (Ctrl + 3) ---
+        print("\n" + "="*40)
+        print("=== IMPLANT CREATION DEBUGGING ===")
+        print(f"1. Κείμενο από UI: '{raw_jaw}'")
+        print(f"2. Ανιχνεύθηκε Κάτω Γνάθος; -> {is_lower}")
+        print(f"3. Εσωτερική μεταβλητή (normalized_jaw): '{normalized_jaw}'")
+        print("="*40 + "\n")
+
+        # 2. Safety checks
+        if any(x in [None, 'None', ''] for x in [raw_jaw, selected_brand, selected_implant, location_text]):
+            slicer.util.errorDisplay("Συμπληρώστε όλες τις επιλογές!")
+            return
+        if not pointListNode:
+            slicer.util.errorDisplay("Επιλέξτε Point List!")
+            return
+
+        # 3. Λήψη Pre-implant node
+        try:
+            preimpl = slicer.util.getNode(location_text)
+            if preimpl.GetDisplayNode():
+                preimpl.GetDisplayNode().SetVisibility(False)
+        except:
+            slicer.util.errorDisplay(f"Δεν βρέθηκε η θέση {location_text}")
+            return
+
+        # 4. Δεδομένα
+        d_top = self.ui.dTopSpinBox.value
+        d_base = self.ui.dBaseSpinBox.value
+        length = self.ui.lengthSpinBox.value
+        offset = self.ui.offsetSpinBox.value
+        
+        ring_OD = self.ui.ringODSpinBox.value
+        ring_ID = self.ui.ringIDSpinBox.value
+        ring_H = self.ui.ringHeightSpinBox.value
+
+        # 5. Υπολογισμός Z-Offset
+        z_multiplier = 1 if is_lower else -1
+        final_offset = offset * z_multiplier
+
+        # 6. Δημιουργία Μοντέλων
+        self.sortPointsByJaw(pointListNode, normalized_jaw)
+
+        # Δυναμική αντιμετάθεση διαμέτρων ανάλογα με τη γνάθο
+        if is_lower:
+            D1_final = d_base
+            D2_final = d_top
+            print(f"[DEBUG] Κάτω Γνάθος: Αντιμετάθεση διαμέτρων -> D1={D1_final} (Base), D2={D2_final} (Top)")
+        else:
+            D1_final = d_top
+            D2_final = d_base
+            print(f"[DEBUG] Άνω Γνάθος: Κανονικές διάμετροι -> D1={D1_final} (Top), D2={D2_final} (Base)")
+
+        # Implant Body (Με τις σωστές διαμέτρους)
+        _, implNode = self.createCenteredSolidTaperedTube(D1=D1_final, D2=D2_final, length=length)
+        
+        # Axis & Proxy
+        _, _, _, axisNode = self.createimplantaxis(radius=0.5, height=50.0, resolution=60)
+        _, _, _, proxyNode = self.createimplantcylinder(radius=d_top/2, height=length, 
+                                                        resolution=60, pointListNode=pointListNode, jawType=normalized_jaw)
+        
+        # Guide Ring
+        ringNode, _, _, _ = self.createHollowTaperedTube(OD1=ring_OD, OD2=ring_OD, ID1=ring_ID, ID2=ring_ID, 
+                                                         height=ring_H, pointListNode=pointListNode, jawType=normalized_jaw)
+
+        # 7. Transforms & Registration
+        mainTransform = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLTransformNode", f"{preimpl.GetName()}_Transform")
+        ringOffsetTransform = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLTransformNode", f"{preimpl.GetName()}_RingOffset")
+
+        implNode.SetAndObserveTransformNodeID(mainTransform.GetID())
+        axisNode.SetAndObserveTransformNodeID(mainTransform.GetID())
+        proxyNode.SetAndObserveTransformNodeID(mainTransform.GetID())
+        ringNode.SetAndObserveTransformNodeID(ringOffsetTransform.GetID())
+        ringOffsetTransform.SetAndObserveTransformNodeID(mainTransform.GetID())
+
+        matrix = vtk.vtkMatrix4x4()
+        matrix.SetElement(2, 3, final_offset) 
+        ringOffsetTransform.SetMatrixTransformToParent(matrix)
+
+        # Registration
+        try:
+            import ModelRegistration
+            mrLogic = ModelRegistration.ModelRegistrationLogic()
+            mrLogic.run(proxyNode, preimpl, mainTransform)
+        except Exception as e:
+            print(f"Registration failed: {str(e)}")
+
+        # 8. Cleanup & Naming
+        base_name = preimpl.GetName()
+        implNode.SetName(f"{base_name}_{selected_brand}_{selected_implant.replace('/', 'x')}_Implant")
+
+        implNode.SetAttribute("ImplantLength", str(length))
+        implNode.SetAttribute("ImplantBrand", selected_brand)
+        implNode.SetAttribute("ImplantSystem", selected_system)
+        
+        ringNode.SetName(f"{base_name}_GuideRing")
+        axisNode.SetName(f"{base_name}_Axis")
+        proxyNode.SetName(f"{base_name}_Proxy")
+        
+        if proxyNode.GetDisplayNode():
+            proxyNode.GetDisplayNode().SetVisibility(False)
+
+        # --- Υπολογισμός Απόστασης Apex - Νεύρου ---
+        if is_lower:
+            nerveNode = slicer.mrmlScene.GetFirstNodeByName("Mandibular canal")
+            if not nerveNode:
+                slicer.util.infoDisplay(
+                    f"Τοποθετήθηκε: {selected_brand} {selected_implant} στη θέση {base_name}\n"
+                    f"(Προειδοποίηση: Το μοντέλο 'Mandibular canal' δεν εντοπίστηκε)"
+                )
+                return
+
+            try:
+                if nerveNode.GetParentTransformNode():
+                    transformModelToWorld = vtk.vtkGeneralTransform()
+                    slicer.vtkMRMLTransformNode.GetTransformBetweenNodes(nerveNode.GetParentTransformNode(), None, transformModelToWorld)
+                    polyTransformToWorld = vtk.vtkTransformPolyDataFilter()
+                    polyTransformToWorld.SetTransform(transformModelToWorld)
+                    polyTransformToWorld.SetInputData(nerveNode.GetPolyData())
+                    polyTransformToWorld.Update()
+                    nerveSurfaceWorld = polyTransformToWorld.GetOutput()
+                else:
+                    nerveSurfaceWorld = nerveNode.GetPolyData()
+
+                distanceFilter = vtk.vtkImplicitPolyDataDistance()
+                distanceFilter.SetInput(nerveSurfaceWorld)
+
+                length_str = implNode.GetAttribute("ImplantLength")
+                length = float(length_str) if length_str else 10.0
+                localApex = [0, 0, length/2 - length] 
+                
+                matrix = vtk.vtkMatrix4x4()
+                mainTransform.GetMatrixTransformToWorld(matrix)
+                worldApex = matrix.MultiplyPoint([localApex[0], localApex[1], localApex[2], 1])
+                
+                dist = distanceFilter.EvaluateFunction([worldApex[0], worldApex[1], worldApex[2]])
+
+                slicer.util.infoDisplay(
+                    f"Τοποθετήθηκε: {selected_brand} {selected_implant} στη θέση {base_name}\n"
+                    f"Απόσταση Apex {base_name} από Νεύρο: {abs(dist):.2f} mm"
+                )
+            
+            except Exception as e:
+                slicer.util.infoDisplay(
+                    f"Τοποθετήθηκε: {selected_brand} {selected_implant} στη θέση {base_name}\n"
+                    f"(Σφάλμα υπολογισμού απόστασης: {str(e)})"
+                )
+        else:
+            slicer.util.infoDisplay(f"Τοποθετήθηκε: {selected_brand} {selected_implant} στη θέση {base_name}")
+
+
 
 
     def cleanup(self) -> None:

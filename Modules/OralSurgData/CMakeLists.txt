@@ -7,18 +7,9 @@ set(MODULE_PYTHON_SCRIPTS
   )
 
 set(MODULE_PYTHON_RESOURCES
-  Resources/Icons/${MODULE_NAME}.png
-  Resources/Icons/da3d.png
-  Resources/Icons/dacs.png
+  Resources/Icons/${MODULE_NAME}.png  
   Resources/Icons/daeng.png
-  Resources/Icons/daDentImplIm.png
-  Resources/Icons/dagr.png
-  Resources/Icons/daGenIImplCr.png
-  Resources/Icons/daOrSurgMod.png
-  Resources/Icons/dared.png
-  Resources/Icons/daRegisterMod.png
-  Resources/Icons/daVirtualPr.png
-  Resources/Icons/daws.png 
+  Resources/Icons/dagr.png 
   Resources/UI/${MODULE_NAME}.ui
   )
 

@@ -25,7 +25,7 @@ from slicer import vtkMRMLScalarVolumeNode
 from qt import QButtonGroup
 import numpy as np
 import random
-
+import time
 
 #
 # RegisterModule
@@ -65,7 +65,7 @@ probably due to the fact that no GUI connector is yet available. Fix????
 @parameterNodeWrapper
 class RegisterModuleParameterNode:
 
-    scancomboBox:str = "None"
+    #scancomboBox:str = "None"
     listWidget:str = "None"
     targetpointselector:slicer.vtkMRMLMarkupsFiducialNode=None
     sourcepointselector:slicer.vtkMRMLMarkupsFiducialNode=None
@@ -75,6 +75,8 @@ class RegisterModuleParameterNode:
     YanglethresholdSlider:Annotated[int, WithinRange(0, 180)] = 0
     ZanglethresholdSlider:Annotated[int, WithinRange(0, 180)] = 0
     anglethresholdSpinBox:Annotated[int, WithinRange(0, 99)] = 0
+    basemedianSmooth_selector:Annotated[float, WithinRange(0.0, 100.0)] = 0.2
+    baseClosingSmooth_selector:Annotated[float, WithinRange(0.0, 100.0)] = 0.4    
     XYundercutcheckBox: bool = False
     XundercutcheckBox: bool = False
     YundercutcheckBox: bool = False
@@ -91,7 +93,7 @@ class RegisterModuleGui:
     
     def __init__(self, ui):
         
-        self.scancomboBox = ui.scancomboBox
+        #self.scancomboBox = ui.scancomboBox
         self.listWidget = ui.listWidget        
         self.targetpointselector = ui.targetpointselector
         self.sourcepointselector = ui.sourcepointselector
@@ -100,7 +102,9 @@ class RegisterModuleGui:
         self.XanglethresholdSlider = ui.XanglethresholdSlider
         self.YanglethresholdSlider = ui.YanglethresholdSlider
         self.ZanglethresholdSlider = ui.ZanglethresholdSlider        
-        self.anglethresholdSpinBox = ui.anglethresholdSpinBox        
+        self.anglethresholdSpinBox = ui.anglethresholdSpinBox
+        self.basemedianSmooth_selector=ui.basemedianSmooth_selector
+        self.baseClosingSmooth_selector=ui.baseClosingSmooth_selector        
         self. XYundercutcheckBox = ui. XYundercutcheckBox
         self. XundercutcheckBox = ui. XundercutcheckBox
         self. YundercutcheckBox = ui. YundercutcheckBox
@@ -174,31 +178,19 @@ class RegisterModuleWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
 
         self.ui.grbutton.connect('clicked(bool)', self.OnGreek)
         self.ui.engbutton.connect('clicked(bool)', self.OnEnglish)
-        self.ui.homeButton.connect("clicked(bool)", self.onhomeButton)
+##        self.ui.homeButton.connect("clicked(bool)", self.onhomeButton)
 
         self.ui.targetpointselector.nodeAdded.connect(self.onnewtargetpoint)
         self.ui.sourcepointselector.nodeAdded.connect(self.onnewsourcepoint)
         self.ui.fidreg.connect("clicked(bool)", self.onfidreg)
         self.ui.undofidreg.connect("clicked(bool)", self.onundofidreg)
         self.ui.hardenfidreg.connect("clicked(bool)", self.onhardenfidreg)
-        self.ui.loadscanButton.connect("clicked(bool)", self.loadscanmodel)
         self.ui.scanmodelrepairButton.connect("clicked(bool)", self.OnscanmodelrepairButton)
 
-        self.ui.widescreenButton.connect("clicked(bool)", self.onwidescreenButton)
-        self.ui.custom1screenButton.connect("clicked(bool)", self.customlayout1)
-        self.ui.redcreenButton.connect("clicked(bool)", self.onredcreenButton)
-        self.ui.dscreenButton.connect("clicked(bool)", self.ondscreenButton)
-
         self.ui.modelpointreeButton.connect("clicked(bool)", self.onmodelpointreeButton)
-
-        self.widescreenButton()
-        self.custom1screenButton()
-        self.redcreenButton()
-        self.dscreenButton()
        
         self.retrievepatient()
-        self.FilterTreeItems_3()
-        self.findscanmodel()        
+        self.FilterTreeItems_3()             
 
         self.ui.XundercutcheckBox.stateChanged.connect(self.onXundercutcheckBox)
         self.ui.YundercutcheckBox.stateChanged.connect(self.onYundercutcheckBox)
@@ -217,76 +209,21 @@ class RegisterModuleWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
 
         self.greek()
         self.english()
-        self.homeButton()
 
-        self.ui.dentimButton.connect("clicked(bool)", self.ondentimButton)        
-        self.ui.virtprButton.connect("clicked(bool)", self.onvirtprButton)
-        self.ui.genimplButton.connect("clicked(bool)", self.ongenimplButton)
-
-        self.dentimButton()        
-        self.virtprButton()
-        self.genimplButton()
-        
 
         self.ui.patientnamelabel.hide()
 
-
-        self.dataButton()
-        self.ui.databutton.connect("clicked(bool)", self.ondataButton)    
-
-
-        
         
         #Make sure parameter node is initialized (needed for module reload)
         self.initializeParameterNode()
 
 
-    def dataButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "rmOSData.png"))
-        self.ui.databutton.setIcon(icon)           
-    
-    def ondataButton(self):
-        slicer.util.selectModule("OralSurgData")
-        slicer.util.reloadScriptedModule("OralSurgData")
 
-        
 
     def onmodelpointreeButton(self):
         self.FilterTreeItems_3()  
 
-    def dentimButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "rmDentImplIm.png"))
-        self.ui.dentimButton.setIcon(icon)
 
-    def virtprButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "rmVirtualPr.png"))
-        self.ui.virtprButton.setIcon(icon)
-
-    def genimplButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "rmGenIImplCr.png"))
-        self.ui.genimplButton.setIcon(icon)
-        
-
-    def ondentimButton(self):
-        slicer.util.selectModule("DentImplImaging")
-        #slicer.util.reloadScriptedModule("DentImplImaging")
-
-    def onvirtprButton(self):
-        slicer.util.selectModule("VirtualProsth")
-        #slicer.util.reloadScriptedModule("VirtualProsth")
-
-    def ongenimplButton(self):
-        slicer.util.selectModule("GenericImplCreator")
-        #slicer.util.reloadScriptedModule("GenericImplCreator")
- 
-
-    def homeButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "rmOrSurgMod.png"))
-        self.ui.homeButton.setIcon(icon)
-        
-    def onhomeButton(self):
-        slicer.util.selectModule("OralSurgModuleHome")
-        #slicer.util.reloadScriptedModule("OralSurgModuleHome")   
 
     def greek(self):
         icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "rmgr.png"))        
@@ -299,37 +236,39 @@ class RegisterModuleWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
 
 
     def OnGreek(self):
+
+        
     
-        self.ui.regCollapsibleButton.setText("Ευθυγράμμιση μοντέλου σάρωσης με CBCT")        
-        self.ui.loadscanButton.setText("Εισαγωγή Μοντέλου Σάρωσης")        
+        self.ui.regCollapsibleButton.setText("Μοντέλο σάρωσης: Εισαγωγή, Επιδιόρθωση και Ευθυγράμμιση με CBCT")        
         self.ui.label_29.setText("Σημεία στο σταθερό(στόχος¨):")        
         self.ui.label_28.setText("Σημεία στο κινητό(πηγή)::")        
-        self.ui.label_40.setText("Μοντέλο:")        
+        self.ui.label_40.setText("Μοντέλο σάρωσης:")        
         self.ui.fidreg.setText("Υπολογισμός")        
         self.ui.undofidreg.setText("Αναίρεση")        
         self.ui.hardenfidreg.setText("Ολοκλήρωση Ευθυγράμισης")        
-        self.ui.scanmodelrepairButton.setText("Επιδιόρθωση Μοντέλου")        
-        self.ui.label_2.setText("Υποσκαφές στους άξονες XY:")        
-        self.ui.label_3.setText("Υποσκαφές στον άξονα X:")        
-        self.ui.label_4.setText("Υποσκαφές στον άξονα Y:")        
-        self.ui.label_5.setText("Υποσκαφές στον άξονα Z:")        
+        self.ui.scanmodelrepairButton.setText("Φόρτωση/Επιδιόρθωση Μοντέλου Σάρωσης")        
+        self.ui.label_2.setText("Υποσκαφές στους άξονες XY")        
+        self.ui.label_3.setText("Υποσκαφές στον άξονα X")        
+        self.ui.label_4.setText("Υποσκαφές στον άξονα Y")        
+        self.ui.label_5.setText("Υποσκαφές στον άξονα Z")        
         self.ui.minus70XYButtton.setText("Υποσκαφές στους άξονες XY(30°)")
         self.ui.U_undercutsblockButton.setText("Block Υποσκαφών(Άνω Γνάθος)")
         self.ui.L_undercutsblockButton.setText("Block Υποσκαφών(Κάτω Γνάθος)")
-        self.ui.ModelPlusUndercutsButton.setText("Δημιουργία Βάσης Χειρουργικού Οδηγού") 
+        self.ui.ModelPlusUndercutsButton.setText("Δημιουργία Βάσης Χειρουργικού Οδηγού")
+        self.ui.label.setText("Smooth_Median:")        
+        self.ui.label_6.setText("Smooth_Closing holes:")
 
 
     def OnEnglish(self):
 
-        self.ui.regCollapsibleButton.setText("Scan model registration to CBCT")        
-        self.ui.loadscanButton.setText("Import Scan Model")        
+        self.ui.regCollapsibleButton.setText("Scan model: Import, Repair and Align with CBCT")        
         self.ui.label_29.setText("Points on fixed(target):")        
         self.ui.label_28.setText("Points on moving(source)::")        
-        self.ui.label_40.setText("Model:")
+        self.ui.label_40.setText("Scan model:")
         self.ui.fidreg.setText("Compute:")        
         self.ui.undofidreg.setText("Undo:")        
         self.ui.hardenfidreg.setText("Harden Alignment:")        
-        self.ui.scanmodelrepairButton.setText("Repair Model:")        
+        self.ui.scanmodelrepairButton.setText("Load/Repair Scan Model")        
         self.ui.label_2.setText("Undercuts on XY axes:")        
         self.ui.label_3.setText("Undercuts on X axis:")        
         self.ui.label_4.setText("Undercuts on Y axis:")        
@@ -338,32 +277,11 @@ class RegisterModuleWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
         self.ui.U_undercutsblockButton.setText("Upper Undercuts Block")
         self.ui.L_undercutsblockButton.setText("Lower Undercuts Block")
         self.ui.ModelPlusUndercutsButton.setText("Create Surgical Guide Base")
+        self.ui.label.setText("Smooth_Median:")        
+        self.ui.label_6.setText("Smooth_Closing holes:")
 
 
-    def widescreenButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "rmws.png"))        
-        self.ui.widescreenButton.setIcon(icon)
 
-    def custom1screenButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "rmcs.png"))
-        self.ui.custom1screenButton.setIcon(icon)
-
-    def redcreenButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "rmred.png"))
-        self.ui.redcreenButton.setIcon(icon)
-
-    def dscreenButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "rm3d.png"))
-        self.ui.dscreenButton.setIcon(icon)  
-
-    def onwidescreenButton(self):
-        slicer.app.layoutManager().setLayout(slicer.vtkMRMLLayoutNode.SlicerLayoutConventionalWidescreenView)
-
-    def onredcreenButton(self):
-        slicer.app.layoutManager().setLayout(slicer.vtkMRMLLayoutNode.SlicerLayoutOneUpRedSliceView)
-
-    def ondscreenButton(self):
-        slicer.app.layoutManager().setLayout(slicer.vtkMRMLLayoutNode.SlicerLayoutOneUp3DView)   
 
     def retrievepatient(self):
         patient_itemList = []
@@ -419,30 +337,6 @@ class RegisterModuleWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
             slicer.util.errorDisplay("Δεν υπάρχουν εικόνες στην εξέταση! - Volume has no image data!")
             return
 
-
-
-    def findscanmodel(self):       
-
-
-        #path = 'C:/Users/dnt10/Downloads/'
-        path = os.path.join(os.environ['USERPROFILE'], 'Downloads')
-
-        # Name filters
-        name_filters = ["upper", "lower", "occlusion"]
-
-        # Allowed extensions
-        valid_exts = [".stl", ".obj", ".ply"]
-
-        self.ui.scancomboBox.clear()  # Clear previous entries
-
-        for item in os.listdir(path):
-            itemLower = item.lower()  # Case-insensitive
-            # Check if name matches AND extension is allowed
-            if any(tag in itemLower for tag in name_filters) and any(itemLower.endswith(ext) for ext in valid_exts):
-                print("Adding:", item)
-                self.ui.scancomboBox.addItem(item)
-        self.ui.scancomboBox.addItem('None')
-        self.ui.scancomboBox.currentText='None' 
 
 
     def customlayout1(self):       
@@ -512,42 +406,48 @@ class RegisterModuleWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
             axialSliceLogic.GetSliceCompositeNode().SetBackgroundVolumeID(currentVolume.GetID())
             axialSliceLogic.FitSliceToAll()
 
-            
+
+
 
     def loadscanmodel(self):
-        import os
-        import vtk
 
-        # Define path and filename
-        path = os.path.join(os.environ['USERPROFILE'], 'Downloads')
-        filename = os.path.join(path, self.ui.scancomboBox.currentText)
-        print(f"Loading model from: {filename}")
+        filter_str = "Model Files (*.stl *.obj *.ply)"
+        file_path = qt.QFileDialog.getOpenFileName(slicer.util.mainWindow(), "Select Model File", "", filter_str)
 
-        # Load model
-        modelNode = slicer.util.loadModel(filename, returnNode=False)
+        if file_path:
+            # Φόρτωση (επιστρέφει απευθείας το node στις νέες εκδόσεις)
+            modelNode = slicer.util.loadModel(file_path)
 
-        if modelNode:
-            # Convert from LPS to RAS by flipping X and Y axes
-            lpsToRasTransform = vtk.vtkTransform()
-            lpsToRasTransform.Scale(-1, -1, 1)
+            if modelNode:
+                # Μετατροπή από LPS σε RAS
+                lpsToRasTransform = vtk.vtkTransform()
+                lpsToRasTransform.Scale(-1, -1, 1)
 
-            transformFilter = vtk.vtkTransformPolyDataFilter()
-            transformFilter.SetTransform(lpsToRasTransform)
-            transformFilter.SetInputData(modelNode.GetPolyData())
-            transformFilter.Update()
+                transformFilter = vtk.vtkTransformPolyDataFilter()
+                transformFilter.SetTransform(lpsToRasTransform)
+                transformFilter.SetInputData(modelNode.GetPolyData())
+                transformFilter.Update()
 
-            modelNode.SetAndObservePolyData(transformFilter.GetOutput())
+                # Εφαρμογή των αλλαγών στο PolyData
+                modelNode.SetAndObservePolyData(transformFilter.GetOutput())
 
-            # Update UI and display
-            self.ui.sourcemodelselector.setCurrentNode(modelNode)
-            displayNode = modelNode.GetDisplayNode()
-            displayNode.SetOpacity(1.0)
-            displayNode.SetVisibility2D(True)
 
-            self.FilterTreeItems_3()
+                # Update UI and display
+                self.ui.sourcemodelselector.setCurrentNode(modelNode)
+                displayNode = modelNode.GetDisplayNode()
+                displayNode.SetOpacity(1.0)
+                displayNode.SetVisibility2D(True)
 
-        else:
-            slicer.util.errorDisplay(f"Failed to load model from {filename}")
+                self.FilterTreeItems_3()   
+                
+                print(f"Επιτυχής φόρτωση και μετατροπή σε RAS: {modelNode.GetName()}")
+            else:
+                slicer.util.errorDisplay(f"Failed to load model from {file_path}")
+
+
+            return modelNode    
+
+
 
 
     def FilterTreeItems_3(self):
@@ -767,96 +667,177 @@ class RegisterModuleWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
         computeDistancesBetweenFiducials(sourceFiducialName, targetFiducialName)
 
 
-    def remesh_with_pyacvd(self, model_node, number_of_points=2000, subdivision_level=1):
-        
+
+
+
+    def remesh_with_pyacvd(self, model_node, target_resolution=0.3, subdivision_level=1):
         try:
             start_time = time.time()
-            
-            # Get input polydata
             input_polydata = model_node.GetPolyData()
-            print(f"Original mesh: {input_polydata.GetNumberOfPoints()} points")
 
-            # Initial decimation
-            decimator = vtk.vtkQuadricDecimation()
-            decimator.SetInputData(input_polydata)
-            decimator.SetTargetReduction(0.9)
-            decimator.Update()
-            simplified_poly = decimator.GetOutput()
-            print(f"Decimated to: {simplified_poly.GetNumberOfPoints()} points")
-
-            # Convert to PyVista mesh and pre-process
-            pv_mesh = pv.wrap(simplified_poly)
-            print("Filling holes...")
-            pv_mesh = pv_mesh.triangulate().clean().fill_holes(1000)  # Added hole filling
             
-            # Setup clustering
-            print("Initializing clustering...")
+
+            # 1. Δυναμικός υπολογισμός number_of_points βάσει Surface Area
+            massProps = vtk.vtkMassProperties()
+            massProps.SetInputData(input_polydata)
+            surface_area = massProps.GetSurfaceArea()
+            # Υπολογισμός σημείων για ομοιόμορφη κατανομή βάσει target_resolution (π.χ. 0.3)
+            number_of_points = int(surface_area / (0.433*(target_resolution**2)))
+            print(f"Surface Area: {surface_area:.2f}, Target Points for {target_resolution}mm: {number_of_points}")
+            
+
+            # 3. PyVista wrap και καθαρισμός
+            pv_mesh = pv.wrap(input_polydata)
+            pv_mesh = pv_mesh.triangulate().clean().fill_holes(1000000)
+            
+            # 4. Clustering (pyacvd)          
+            pv_mesh = pv_mesh.clean().triangulate()          
             cluster = pyacvd.Clustering(pv_mesh)
-            
-            print(f"Subdividing (level {subdivision_level})...")
             cluster.subdivide(subdivision_level)
-            
-            print(f"Clustering to {number_of_points} points...")
             slicer.app.processEvents()
             cluster.cluster(number_of_points)
             
-            # Get remeshed mesh
+            # 5. Δημιουργία Remeshed Mesh (PyVista)
             remeshed_pv_mesh = cluster.create_mesh()
             points = remeshed_pv_mesh.points
-            faces = remeshed_pv_mesh.faces.reshape(-1, 4)[:, 1:4]
+            faces = remeshed_pv_mesh.faces.reshape(-1, 4)[:, 1:4] # Μόνο τα triangle IDs
+
+            # Υπολογισμός μέσου μήκους ακμής (Average Edge Length)
+            edges = remeshed_pv_mesh.extract_all_edges()
+            edge_lengths = edges.compute_cell_sizes(length=True, area=False, volume=False)['Length']
+            avg_edge_length = np.mean(edge_lengths)
+
+            print(f"Actual Average Edge Length: {avg_edge_length:.4f} mm")
+            # Σύγκριση με το target_resolution
+            deviation = abs(avg_edge_length - target_resolution) / target_resolution * 100
+            print(f"Deviation from Target: {deviation:.1f}%")            
             
-            # Convert points using VTK's numpy_support
+            # 6. Γρήγορη μετατροπή σε VTK (Numpy Vectorization)
             vtk_points = vtk.vtkPoints()
-            vtk_array = numpy_support.numpy_to_vtk(points, deep=True)  # Correct conversion
-            vtk_points.SetData(vtk_array)
+            vtk_points.SetData(numpy_support.numpy_to_vtk(points, deep=True))
             
-            # Create VTK polydata
+            # Δημιουργία cells με hstack (πολύ πιο γρήγορο από for loop)
+            cells_npy = np.hstack(np.c_[np.full(faces.shape[0], 3), faces])
+            vtk_cells = vtk.vtkCellArray()
+            vtk_cells.SetCells(faces.shape[0], numpy_support.numpy_to_vtkIdTypeArray(cells_npy, deep=True))
+            
             vtk_poly = vtk.vtkPolyData()
             vtk_poly.SetPoints(vtk_points)
+            vtk_poly.SetPolys(vtk_cells)
             
-            cells = vtk.vtkCellArray()
-            for face in faces:
-                if len(face) == 3:
-                    triangle = vtk.vtkTriangle()
-                    triangle.GetPointIds().SetId(0, face[0])
-                    triangle.GetPointIds().SetId(1, face[1])
-                    triangle.GetPointIds().SetId(2, face[2])
-                    cells.InsertNextCell(triangle)
-            vtk_poly.SetPolys(cells)
-            
-            print(f"Remeshed to: {vtk_poly.GetNumberOfPoints()} points")
-
-            # Create output node
-            remeshed_model = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLModelNode", 
-                                                             f"{model_node.GetName()}_Remeshed")
+            # 7. Δημιουργία Node στο Slicer
+            remeshed_model = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLModelNode", f"{model_node.GetName()}_Remeshed")
             remeshed_model.SetAndObservePolyData(vtk_poly)
             remeshed_model.CreateDefaultDisplayNodes()
             
-            print(f"Completed in {time.time()-start_time:.1f} seconds")
+            
+            print(f"Completed in {time.time()-start_time:.1f} seconds. Points: {vtk_poly.GetNumberOfPoints()}")
             return remeshed_model
+            
 
         except Exception as e:
-            slicer.util.errorDisplay(f"Remeshing failed at step: {str(e)}")
+            slicer.util.errorDisplay(f"Remeshing failed: {str(e)}")            
             return None
 
 
-    def OnscanmodelrepairButton(self):
-         
-        model_to_repair=self.ui.sourcemodelselector.currentNode().GetName()        
-        self.model_node = slicer.util.getNode(model_to_repair)
+
+
+    def check_volume_isotropy(self, volume_node):
+        if not volume_node:
+            return 0.3 # Default αν δεν υπάρχει volume
+
+        spacing = volume_node.GetSpacing()
+        sx, sy, sz = spacing[0], spacing[1], spacing[2]
+
+        # Έλεγχος αν οι διαφορές είναι πάνω από 2% (ανοχή για στρογγυλοποιήσεις)
+        is_isotropic = abs(sx - sy) < 0.01 and abs(sx - sz) < 0.01
+
+        if not is_isotropic:
+            msg = f"Προσοχή: Μη ισότροπα Voxels! (X:{sx:.2f}, Y:{sy:.2f}, Z:{sz:.2f}).\n" \
+                  f"Η ευθυγράμμιση ενδέχεται να έχει αποκλίσεις."
+            #slicer.util.delayDisplay(msg, msec=10000)
+            # Σε μη ισότροπα, παίρνουμε το μέσο όρο ή το ελάχιστο για το remesh
+            slicer.util.infoDisplay(msg)  
+            return min(sx, sy, sz) 
         
-        self.remeshed_model = self.remesh_with_pyacvd(
-            self.model_node,
-            number_of_points=60000,  # Start very small
-            subdivision_level=1
+        print(f"Ισότροπο Volume ανιχνεύθηκε: {sx:.3f} mm")
+        return sx
+
+
+
+    def OnscanmodelrepairButton(self):
+
+        progress = qt.QProgressDialog(
+            "Processing scan...",
+            None,
+            0,
+            100,
+            slicer.util.mainWindow()
         )
-        self.model_node.GetDisplayNode().SetVisibility(False)
-        if self.remeshed_model:
-            self.ui.sourcemodelselector.setCurrentNode(self.remeshed_model)
-            displayNode = self.remeshed_model.GetDisplayNode()
-            displayNode.SetOpacity(1.0)  # Set opacity to fully opaque
-            displayNode.SetVisibility2D(True)  # Set opacity to fully opaque
-            self.FilterTreeItems_3()
+        progress.setWindowTitle("Scan Repair")
+        
+        progress.setMinimumDuration(0)
+        progress.setWindowModality(qt.Qt.ApplicationModal)
+        progress.show()
+
+        total_steps = 5
+        current_step = 0
+
+        def update_progress():
+            progress.setValue(int((current_step / total_steps) * 100))
+            slicer.app.processEvents()  # 🔥 IMPORTANT
+
+        # STEP 1
+        volumeNode = slicer.mrmlScene.GetFirstNodeByClass("vtkMRMLScalarVolumeNode")
+        target_res = self.check_volume_isotropy(volumeNode)
+        current_step += 1
+        update_progress()
+
+        # STEP 2
+        source_node = self.loadscanmodel()
+        if not source_node:
+            progress.close()
+            return
+        current_step += 1
+        update_progress()
+
+        # STEP 3
+   
+        start_time = time.time()
+        progress.setLabelText("Επαναπλεγματοποίηση ...παρακαλώ περιμένετε / Remeshing ... please wait")
+        
+        slicer.app.processEvents()
+        
+        #slicer.app.processEvents()
+        try:
+            self.remeshed_model = self.remesh_with_pyacvd(source_node, target_res)
+            elapsed = time.time() - start_time
+            print(f"Remesh took {elapsed:.2f} sec")
+            if self.remeshed_model:
+                source_node.SetDisplayVisibility(False)
+                self.ui.sourcemodelselector.setCurrentNode(self.remeshed_model)
+                current_step += 1
+                update_progress()
+
+                # STEP 4
+                displayNode = self.remeshed_model.GetDisplayNode()
+                displayNode.SetOpacity(1.0)
+                displayNode.SetVisibility2D(True)
+                current_step += 1
+                update_progress()
+
+                # STEP 5
+                self.FilterTreeItems_3()
+                current_step += 1
+                update_progress()
+                
+        finally:
+            progress.setValue(100)
+            progress.close()
+       
+            slicer.util.infoDisplay(f"Επιτυχής φόρτωση και επαναπλεγματοποίηση σε / Successful loading and repair in: {elapsed:.1f} sec")
+
+ 
 
 
     def undercutX(self):
@@ -1435,12 +1416,13 @@ class RegisterModuleWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
 
         hollowedModelNode.GetDisplayNode().SetColor(0, 1, 0)  # Red
         hollowedModelNode.GetDisplayNode().SetOpacity(1.0)
-        self.FilterTreeItems_3()        
+        self.FilterTreeItems_3()
 
 
 
-    def OnModelPlusUndercutsButton(self):
-        
+    def Initialize_GuideBase(self):
+            
+
         masterVolumeNode = slicer.util.getNode('vtkMRMLScalarVolumeNode*')
         modelNode1 = slicer.util.getNode(self.ui.sourcemodelselector.currentNode().GetName())
         modelNode2 = slicer.util.getNode('HollowedUndercut')
@@ -1500,13 +1482,15 @@ class RegisterModuleWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
                         print(f"Segment '{segmentName}' not found in the source segmentation.")
                 # Export the selected segments to models
                 shNode = slicer.mrmlScene.GetSubjectHierarchyNode()
-                exportFolderItemId = shNode.CreateFolderItem(shNode.GetSceneItemID(), "GuideBase_Segment")
+                exportFolderItemId = shNode.CreateFolderItem(shNode.GetSceneItemID(), "PreGuideBase_Segment")
                 slicer.modules.segmentations.logic().ExportAllSegmentsToModels(destSeg, exportFolderItemId)
 
                 node=slicer.util.getNode(self.ui.sourcemodelselector.currentNode().GetName())
-                node.SetName("GuideBase")
+                node.SetName("PreGuideBase")
                 node.GetDisplayNode().SetColor(0, 1, 1)
-                self.FilterTreeItems_3()   
+                node.GetDisplayNode().SetVisibility(False)
+                
+                #self.FilterTreeItems_3()   
                 
             else:
                 print("[ERROR] Logical Operators effect could not be activated.")
@@ -1532,8 +1516,110 @@ class RegisterModuleWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
 
 
                 
-            print("Temporary segmentation node removed.")           
+            print("Temporary segmentation node removed.")  
 
+
+    def Finalize_GuideBase(self):   
+
+        originalVolume = slicer.mrmlScene.GetFirstNodeByClass("vtkMRMLScalarVolumeNode")
+        modelNode=slicer.util.getNode("PreGuideBase")
+
+        roiNode = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLMarkupsROINode", "Crop_ROI")    
+        displayNode = roiNode.GetDisplayNode()    
+        if displayNode:
+            displayNode.SetVisibility(False)
+        bounds = [0.0] * 6
+        modelNode.GetBounds(bounds)
+
+        center = [(bounds[0]+bounds[1])/2, (bounds[2]+bounds[3])/2, (bounds[4]+bounds[5])/2]
+        radius = [(bounds[1]-bounds[0])/2 + 5, (bounds[3]-bounds[2])/2 + 5, (bounds[5]-bounds[4])/2 + 5]
+        roiNode.SetXYZ(center)
+        roiNode.SetRadiusXYZ(radius)
+
+        cropVolumeLogic = slicer.modules.cropvolume.logic()
+        cropParameters = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLCropVolumeParametersNode")
+
+        cropParameters.SetInputVolumeNodeID(originalVolume.GetID())
+        cropParameters.SetROINodeID(roiNode.GetID())
+
+        croppedVolume = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLScalarVolumeNode", "PreGuideBase_Vol_0.1mm")
+        cropParameters.SetOutputVolumeNodeID(croppedVolume.GetID())
+        print(croppedVolume)
+
+        cropParameters.SetSpacingScalingConst(0.33)
+        cropParameters.SetInterpolationMode(slicer.vtkMRMLCropVolumeParametersNode.InterpolationLinear)
+
+        cropVolumeLogic.Apply(cropParameters) # Το αποτέλεσμα πάει στο croppedVolume αυτόματα αν το έχουμε ορίσει
+
+        slicer.app.processEvents()
+
+        imageData = croppedVolume.GetImageData()
+        dims = imageData.GetDimensions()
+
+        print("Dimensions:", dims)
+        print("Spacing:", croppedVolume.GetSpacing())
+
+        print("Final spacing:", croppedVolume.GetSpacing())
+        print("Has image data:", croppedVolume.GetImageData() is not None)
+
+        slicer.mrmlScene.RemoveNode(roiNode)
+        slicer.mrmlScene.RemoveNode(cropParameters)
+
+        print(f"Crop Complete! New Volume Spacing: {croppedVolume.GetSpacing()[0]:.2f} mm")
+
+        finalVolume=slicer.util.getNode("PreGuideBase_Vol_0.1mm")
+
+        segmentationNode = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLSegmentationNode", "PreGuideBase_Segmentation")
+        segmentationNode.SetReferenceImageGeometryParameterFromVolumeNode(finalVolume)
+
+        slicer.modules.segmentations.logic().ImportModelToSegmentationNode(modelNode, segmentationNode)
+
+        editorWidget = slicer.qMRMLSegmentEditorWidget()
+        editorWidget.setMRMLScene(slicer.mrmlScene)
+        segmentEditorNode = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLSegmentEditorNode")
+        editorWidget.setMRMLSegmentEditorNode(segmentEditorNode)
+        editorWidget.setSegmentationNode(segmentationNode)
+        editorWidget.setSourceVolumeNode(finalVolume)
+
+        print("Ο Segment Editor είναι έτοιμος στην ανάλυση 0.1mm!")
+
+        segmentId = segmentationNode.GetSegmentation().GetSegmentIdBySegmentName("PreGuideBase")
+
+        segmentationNode.GetSegmentation().GetSegment(segmentId).SetName("GuideBase")
+        editorWidget.setCurrentSegmentID(segmentId)
+
+        editorWidget.setActiveEffectByName("Smoothing")
+        effect = editorWidget.activeEffect()
+        effect.setParameter("SmoothingMethod", "MEDIAN")
+        #effect.setParameter("KernelSizeMm", "0.2")
+        effect.setParameter("KernelSizeMm", str(self.ui.basemedianSmooth_selector.value))
+        effect.self().onApply()
+
+        editorWidget.setActiveEffectByName("Smoothing")
+        effect = editorWidget.activeEffect()
+        effect.setParameter("SmoothingMethod", "MORPHOLOGICAL_CLOSING")
+        #effect.setParameter("KernelSizeMm", "0.4")
+        effect.setParameter("KernelSizeMm", str(self.ui.baseClosingSmooth_selector.value))
+        effect.self().onApply()
+
+        seg=slicer.util.getNode("PreGuideBase_Segmentation")
+
+        shNode = slicer.mrmlScene.GetSubjectHierarchyNode()
+        exportFolderItemId = shNode.CreateFolderItem(shNode.GetSceneItemID(), "GuideBase_Segment")
+        slicer.modules.segmentations.logic().ExportAllSegmentsToModels(seg, exportFolderItemId)
+
+        node=slicer.util.getNode("GuideBase")
+        node.GetDisplayNode().SetColor(0, 1, 1)
+
+        segmentationNode.GetDisplayNode().SetVisibility(False)
+
+
+
+    def OnModelPlusUndercutsButton(self):
+
+        self.Initialize_GuideBase()
+        self.Finalize_GuideBase()
+        
 
         
     def cleanup(self) -> None:

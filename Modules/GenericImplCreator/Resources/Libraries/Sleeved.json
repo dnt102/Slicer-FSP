@@ -1,0 +1,15 @@
+{
+    "Brand": "Fixation Pin",
+    "System": "Sleeved",
+    "Sizes": {
+        "2.0/11.5": {
+            "D_top": 2.0,
+            "D_base": 2.0,
+            "L": 11.5,
+            "Offset": 12.75,
+            "Ring_OD": 8.4,
+            "Ring_ID": 4.8,
+            "Ring_H": 6.0
+        }
+    }
+}

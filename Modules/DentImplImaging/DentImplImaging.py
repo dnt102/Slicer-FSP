@@ -32,6 +32,10 @@ from fpdf import FPDF
 import math
 import SegmentStatistics
 #from unidecode import unidecode
+import json
+
+
+
 
 class DentImplImaging(ScriptedLoadableModule):
     """Uses ScriptedLoadableModule base class, available at:
@@ -69,7 +73,6 @@ class DentImplImagingParameterNode:
     customsliceview: str = "None"
     implantlocscomboBox: str = "None"
     locationcomboBox: str = "None"
-    dicomcomboBox:str = "None"
     segmentBox:str = "None"
     statList:str = "None"
     
@@ -91,8 +94,6 @@ class DentImplImagingParameterNode:
     
 
     
-
-    
     #CurveSubjectHierarchyTreeView_1Node:slicer.qMRMLSubjectHierarchyTreeView= None
 
 '''
@@ -106,7 +107,6 @@ class DentImplImagingGui:
         self.customsliceview = ui.customsliceview
         self.implantlocscomboBox = ui.implantlocscomboBox
         self.locationcomboBox = ui.locationcomboBox
-        self.dicomcomboBox=ui.dicomcomboBox
         self.segmentBox = ui.segmentBox
 
         self.Slider = ui.Slider
@@ -129,7 +129,6 @@ class DentImplImagingGui:
         #self.CurveSubjectHierarchyTreeView_1Node = ui.CurveSubjectHierarchyTreeView
 
 
-#
 
 
 class DentImplImagingWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
@@ -195,26 +194,27 @@ class DentImplImagingWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
 
         # Buttons
 
+        
+        
         self.ui.getsegmButton.clicked.connect(self.onGetSegmentStats)
         self.ui.volumeBox.currentNodeChanged.connect(self.onVolumeChanged)
-        self.ui.selectexamButton.connect('clicked(bool)', self.OnselectexamButton)
+
         self.ui.grbutton.connect('clicked(bool)', self.OnGreek)
         self.ui.engbutton.connect('clicked(bool)', self.OnEnglish)
-        self.ui.homeButton.connect("clicked(bool)", self.onhomeButton)
-        self.ui.widescreenButton.connect("clicked(bool)", self.onwidescreenButton)
-        self.ui.custom1screenButton.connect("clicked(bool)", self.customlayout1)
-        self.ui.redcreenButton.connect("clicked(bool)", self.onredcreenButton)
-        self.ui.dscreenButton.connect("clicked(bool)", self.ondscreenButton)
+
         self.ui.modelcurvetreeButton.connect("clicked(bool)", self.onmodelcurvetreeButton) 
         self.ui.exportlocButton.connect("clicked(bool)", self.onredexport)
         self.ui.importlocButton.connect("clicked(bool)", self.onredreset)
-        self.ui.AImodelsCreateButton.clicked.connect(self.AImodelsCreate)
-        self.ui.dicomButton.connect('clicked(bool)', self.dicom_element_information)       
+        #self.ui.AImodelsCreateButton.clicked.connect(self.AImodelsCreate)
+
+
+
+                
         self.ui.implreport.connect('clicked(bool)', self.createImplantReport)               
         self.ui.resampleSpinBox.valueChanged.connect(self.resamplecurve)
         self.retrievepatient()
 
-        self.ui.addcurveComboBox.nodeAdded.connect(self.onnewcurvepoint)
+        self.ui.addcurveComboBox.nodeAdded.connect(self.onnewpoint)
         self.ui.selectcurvecomboBox.currentNodeChanged.connect(self.onCurveNodeChanged)
         self.ui.selectcurvecomboBox.noneEnabled = True
         self.FilterTreeItems_6()
@@ -264,27 +264,9 @@ class DentImplImagingWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
 
         self.greek()
         self.english()
-        self.homeButton()
-        self.widescreenButton()
-        self.custom1screenButton()
-        self.redcreenButton()
-        self.dscreenButton()
         
         
-        self.populate_locationList()
-        self.findsDicomFolder()
-
-        self.ui.registButton.connect("clicked(bool)", self.onregistButton)
-        self.ui.virtprButton.connect("clicked(bool)", self.onvirtprButton)
-        self.ui.genimplButton.connect("clicked(bool)", self.ongenimplButton)
-
-
-        self.registButton()
-        self.virtprButton()
-        self.genimplButton()
-
-        self.dataButton()
-        self.ui.databutton.connect("clicked(bool)", self.ondataButton)
+        self.populate_locationList()      
 
         
        
@@ -328,118 +310,124 @@ class DentImplImagingWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
             self.ui.segmentBox.addItem(segName, segId)
 
 
+    def getAnatomicalDimensions(self, segmentationNode, segId):
 
+        segment = segmentationNode.GetSegmentation().GetSegment(segId)
 
+        bounds = [0.0] * 6
+        segment.GetBounds(bounds)
 
+        x_size = bounds[1] - bounds[0]
+        y_size = bounds[3] - bounds[2]
+        z_size = bounds[5] - bounds[4]
+
+        return x_size, y_size, z_size
 
 
     def onGetSegmentStats(self):
-        # Πάρε το επιλεγμένο segment ID από το combo box
+
         segId = self.ui.segmentBox.currentData
+
         if not segId:
             return
 
-        # Υπολογισμός statistics
         segStatLogic = SegmentStatistics.SegmentStatisticsLogic()
+
         parameterNode = segStatLogic.getParameterNode()
-        parameterNode.SetParameter("Segmentation", self.ui.segmentationBox.currentNode().GetID())
+        parameterNode.SetParameter(
+            "Segmentation",
+            self.ui.segmentationBox.currentNode().GetID()
+        )
+
+        parameterNode.SetParameter(
+            "LabelmapSegmentStatisticsPlugin.obb_diameter_mm.enabled",
+            "True"
+        )
+                
+
         segStatLogic.computeStatistics()
         stats = segStatLogic.getStatistics()
 
-        # Καθάρισε τη λίστα πριν γεμίσεις
         self.ui.statList.clear()
 
-        # Ασφαλής ανάγνωση με .get()
-        volume_cm3 = stats.get((segId, "LabelmapSegmentStatisticsPlugin.volume_cm3"), None)
-        volume_mm3 = stats.get((segId, "LabelmapSegmentStatisticsPlugin.volume_mm3"), None)
-        obb_diameter = stats.get((segId, "LabelmapSegmentStatisticsPlugin.obb_diameter_mm"), None)
+        volume_cm3 = stats.get(
+            (segId, "LabelmapSegmentStatisticsPlugin.volume_cm3")
+        )
 
-        # Καθαρισμός λίστας
-        self.ui.statList.clear()
+        volume_mm3 = stats.get(
+            (segId, "LabelmapSegmentStatisticsPlugin.volume_mm3")
+        )
+
+        obb_diameter = stats.get(
+            (segId, "LabelmapSegmentStatisticsPlugin.obb_diameter_mm")
+        )
 
         if volume_mm3 is not None:
             self.ui.statList.addItem(f"Volume (mm³): {volume_mm3:.2f}")
+
         if volume_cm3 is not None:
             self.ui.statList.addItem(f"Volume (cm³): {volume_cm3:.3f}")
-        if obb_diameter is not None:
-            self.ui.statList.addItem(f"OBB diameter (mm): {obb_diameter}")
-        else:
-            self.ui.statList.addItem("OBB diameter not available for this segment")
 
 
 
-    def dataButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "diOSData.png"))
-        self.ui.databutton.setIcon(icon)           
-    
-    def ondataButton(self):
-        slicer.util.selectModule("OralSurgData")
-        slicer.util.reloadScriptedModule("OralSurgData")
+        if obb_diameter:
+            
+            
+
+            if isinstance(obb_diameter, (list, tuple)):
+
+                # XYZ diameters
+                dx, dy, dz = obb_diameter
+
+                self.ui.statList.addItem(
+                    f"OBB diameter X: {dx:.2f} mm"
+                )
+
+                self.ui.statList.addItem(
+                    f"OBB diameter Y: {dy:.2f} mm"
+                )
+
+                self.ui.statList.addItem(
+                    f"OBB diameter Z: {dz:.2f} mm"
+                )
+
+                # optional max diameter
+                self.ui.statList.addItem(
+                    f"OBB max diameter: {max(obb_diameter):.2f} mm"
+                )
+
+            else:
+                
+
+                self.ui.statList.addItem(
+                    f"OBB diameter (mm): {float(obb_diameter):.2f}"
+                )     
+
+
+
+        x_size, y_size, z_size = self.getAnatomicalDimensions(
+            self.ui.segmentationBox.currentNode(),
+            segId
+        )
+
+        self.ui.statList.addItem(
+            f"Mesio-distal (X): {x_size:.2f} mm"
+        )
+
+        self.ui.statList.addItem(
+            f"Bucco-lingual (Y): {y_size:.2f} mm"
+        )
+
+        self.ui.statList.addItem(
+            f"Supero-inferior (Z): {z_size:.2f} mm"
+        )
+
+
+
 
     def onmodelcurvetreeButton(self):
         self.FilterTreeItems_6()  
 
-    def registButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "diRegisterMod.png"))
-        self.ui.registButton.setIcon(icon)
-
-    def virtprButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "diVirtualPr.png"))
-        self.ui.virtprButton.setIcon(icon)
-
-    def genimplButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "diGenIImplCr.png"))
-        self.ui.genimplButton.setIcon(icon)  
-
-    def onregistButton(self):
-        slicer.util.selectModule("RegisterModule")
-        #slicer.util.reloadScriptedModule("RegisterModule")
-
-    def onvirtprButton(self):
-        slicer.util.selectModule("VirtualProsth")
-        #slicer.util.reloadScriptedModule("VirtualProsth")
-
-    def ongenimplButton(self):
-        slicer.util.selectModule("GenericImplCreator")
-        #slicer.util.reloadScriptedModule("GenericImplCreator")
-
-
-    def widescreenButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "diws.png"))        
-        self.ui.widescreenButton.setIcon(icon)
-
-
-    def custom1screenButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "dics.png"))
-        self.ui.custom1screenButton.setIcon(icon)
-
-
-    def redcreenButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "dired.png"))
-        self.ui.redcreenButton.setIcon(icon)
-
-    def dscreenButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "di3d.png"))
-        self.ui.dscreenButton.setIcon(icon)
-
-    def homeButton(self):
-        icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "diOrSurgMod.png"))
-        self.ui.homeButton.setIcon(icon)
-        
-    def onhomeButton(self):
-        slicer.util.selectModule("OralSurgModuleHome")
-        #slicer.util.reloadScriptedModule("OralSurgModuleHome")
-
-
-    def onwidescreenButton(self):
-        slicer.app.layoutManager().setLayout(slicer.vtkMRMLLayoutNode.SlicerLayoutConventionalWidescreenView)
-
-    def onredcreenButton(self):
-        slicer.app.layoutManager().setLayout(slicer.vtkMRMLLayoutNode.SlicerLayoutOneUpRedSliceView)
-
-    def ondscreenButton(self):
-        slicer.app.layoutManager().setLayout(slicer.vtkMRMLLayoutNode.SlicerLayoutOneUp3DView) 
-    
 
     def greek(self):
         icon = qt.QIcon(os.path.join(self.resourcePath("Icons"), "digr.png"))        
@@ -454,8 +442,6 @@ class DentImplImagingWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
     def OnGreek(self):
     
         self.ui.CollapsibleButton_curve.setText("Επεξεργασία CBCT")
-        self.ui.dicomCollapsibleButton.setText("DICOM")
-        self.ui.exportCollapsibleButton.setText("Μετατροπή Dental Segmentator Segments σε Models")
         self.ui.curveCollapsibleButton.setText("Δημιουργία και Ρύθμιση Καμπυλών")
         self.ui.expimpCollapsibleButton.setText("Ρύθμιση και Εισαγωγή/Εξαγωγή Τομών")
         self.ui.selectedCollapsibleButton.setText("Προβολή/Εξαγωγή Επιλεγμένων Τομών σε png/pdf")
@@ -466,8 +452,6 @@ class DentImplImagingWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
         self.ui.label_6.setText("Επιλογή Segment:")
         self.ui.getsegmButton.setText("Υπολογισμός")
         self.ui.modelcurvetreeButton.setText("Ενημέρωση")        
-        self.ui.dicomButton.setText("Δεδομένα DICOM")
-        self.ui.AImodelsCreateButton.setText("Μετατροπή")
         self.ui.label_8.setText("Δημιουργία καμπύλης:")
         self.ui.label.setText("Επιλογή καμπύλης:")
         self.ui.label_10.setText("Επιλογή τομής")     
@@ -480,26 +464,21 @@ class DentImplImagingWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
         self.ui.label_2.setText("Συντεταγμένες Τομής:")
         self.ui.label_3.setText("Tομή κατά θέση:")        
         self.ui.customlayoutButton.setText("Layout με Επιλεγμένες Θέσεις")        
-        self.ui.implreport.setText("Επιλεγμένες Θέσεις σε png /pdf")         
-        self.ui.selectexamButton.setText("Επιλέξτε Εξέταση")
-
+        self.ui.implreport.setText("Επιλεγμένες Θέσεις σε png /pdf")
+        
 
 
     def OnEnglish(self):
 
         self.ui.CollapsibleButton_curve.setText("CBCT processing")
-        self.ui.dicomCollapsibleButton.setText("DICOM")
-        self.ui.exportCollapsibleButton.setText("Export Dental Segmentator Segments to Models")
         self.ui.curveCollapsibleButton.setText("Create and Adjust Curves")
         self.ui.expimpCollapsibleButton.setText("Adjust and Export/Import Slices")
         self.ui.selectedCollapsibleButton.setText("Display and Export Selected Slices to png/pdf")
         self.ui.modelcurveCollapsibleButton.setText("Models and Curves")
         self.ui.statCollapsibleButton.setText("Segments Computations")        
-        self.ui.dicomButton.setText("Dicom Metadata")
-        self.ui.AImodelsCreateButton.setText("Export")
         self.ui.label_8.setText("Create curve:")
         self.ui.label_7.setText("Select Volume:")
-        self.ui.label_5.setText("Select Segmantation:")
+        self.ui.label_5.setText("Select Segmentation:")
         self.ui.label_6.setText("Select Segment:")
         self.ui.getsegmButton.setText("Compute")
         self.ui.modelcurvetreeButton.setText("Update")        
@@ -514,56 +493,32 @@ class DentImplImagingWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
         self.ui.label_2.setText("Slice Coords:")
         self.ui.label_3.setText("Slice for Coords:")        
         self.ui.customlayoutButton.setText("Selected Slices Layout")
-        self.ui.implreport.setText("Selected Slices png /pdf")       
-        self.ui.selectexamButton.setText("Select Exam")
+        self.ui.implreport.setText("Selected Slices png /pdf")        
+                
 
 
     def populate_locationList(self):
-        
-        location_list= ['None',
-                        '18', '17', '16', '15', '14', '13','12','11',
-                        '21', '22', '23', '24', '25','26','27','28',
-                        '38', '37', '36', '35', '34', '33','32','31',
-                        '41', '42', '43', '44', '45','46','47','48',
+
+        location_list= ['None',                        
+                        '#18', '#17', '#16', '#15', '#14', '#13','#12','#11',
+                        '#21', '#22', '#23', '#24', '#25','#26','#27','#28',
+                        '#38', '#37', '#36', '#35', '#34', '#33','#32','#31',
+                        '#41', '#42', '#43', '#44', '#45','#46','#47','#48',
                         'L#1','L#2','L#3','L#4','L#5','L#6','L#7','L#8',
                         'L#9','L#10','L#11','L#12','L#13','L#14','L#15','L#16',
                         'L#17','L#18','L#19','L#20','L#21','L#22','L#23','L#24',
                         'L#25','L#26','L#27','L#28','L#29','L#30','L#31','L#32'
-                        ]       
-        #self.ui.locationcomboBox.clear() 
+                        ]
+                                  
+                  
         for loc in location_list:
-            self.ui.locationcomboBox.addItem(loc) 
-        
-        
+            self.ui.locationcomboBox.addItem(loc)
+                 
+             
+                        
+                
     
-    def findsDicomFolder(self):      
 
-        
-        path=os.path.join(os.environ['USERPROFILE'], 'Downloads')
-
-        # Name filters
-        name_filters = ["dicom", "dv"]
-
-        self.ui.dicomcomboBox.clear()  # Clear previous entries
-        
-
-        for item in os.listdir(path):
-            itemLower = item.lower()  # Case-insensitive
-            # Check if name matches AND extension is allowed
-            if any(tag in itemLower for tag in name_filters):
-                #print("Adding:", item)
-                self.ui.dicomcomboBox.addItem(item)
-        self.ui.dicomcomboBox.addItem('None')
-        self.ui.dicomcomboBox.setCurrentText(None)       
-
-    def OnselectexamButton(self):
-            self.findsDicomFolder()
-            qt.QMessageBox.warning(
-                    slicer.util.mainWindow(),
-                    "Folder Selection",
-                    "Παρακαλώ επιλέξτε έναν φάκελο από τη λίστα που να περιέχει στο όνομά του το'dicom' ή το 'dv'. (Please select a folder from the list that contains 'dicom' or 'dv' in its name.)"
-                )
-   
         
     def update_implocationlist(self):
         slicer_base = slicer.app.slicerHome
@@ -591,121 +546,6 @@ class DentImplImagingWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
             print(len(locations_itemList))
             
 
-    def dicom_element_information(self): 
-
-        # Ask for folder name (Qt dialog)
-        folderName = self.ui.dicomcomboBox.currentText.strip()
-        if not folderName or folderName == "None":
-            qt.QMessageBox.warning(
-                slicer.util.mainWindow(),
-                "No Folder Selected",
-                "Παρακαλώ επιλέξτε έναν φάκελο από τη λίστα που να περιέχει στο όνομά του το'dicom' ή το 'dv'. (Please select a folder from the list that contains 'dicom' or 'dv' in its name.)"
-            )
-            return
-
-        #downloads_path = os.path.join(os.environ['USERPROFILE'], 'Downloads')
-        dicom_dir = os.path.join(os.environ['USERPROFILE'], 'Downloads', folderName)
-        
-
-        img_list = os.listdir(dicom_dir)
-        if not img_list:
-            qt.QMessageBox.critical(slicer.util.mainWindow(), "Error", "Ο Φάκελος είναι άδειος! -Folder is empty!")
-            return
-
-        # Pick random DICOM file from folder
-        img_num = random.randint(0, len(img_list) - 1)
-        dicom_file_name = img_list[img_num]
-        dicom_set = dcmread(os.path.join(dicom_dir, dicom_file_name))
-
-        # --- Create popup dialog ---
-        dialog = qt.QDialog(slicer.util.mainWindow())
-        dialog.setWindowTitle(f"DICOM metadata ({dicom_file_name})")
-        layout = qt.QVBoxLayout(dialog)
-
-        # Create a table
-        table = qt.QTableWidget(dialog)
-        table.setColumnCount(3)
-        table.setHorizontalHeaderLabels(["Tag", "Name", "Value"])
-        layout.addWidget(table)
-
-        # Populate table with DICOM elements
-        elements = []
-        for element in dicom_set:
-            tag_str = f"({element.tag.group:04X},{element.tag.element:04X})"
-            name = element.keyword if element.keyword else "Unknown"
-            value = str(element.value)
-            elements.append((tag_str, name, value))
-
-        table.setRowCount(len(elements))
-        for row, (tag, name, value) in enumerate(elements):
-            table.setItem(row, 0, qt.QTableWidgetItem(tag))
-            table.setItem(row, 1, qt.QTableWidgetItem(name))
-            table.setItem(row, 2, qt.QTableWidgetItem(value))
-
-        table.resizeColumnsToContents()
-        table.resizeRowsToContents()
-
-        def save_csv():
-            slicer_base = slicer.app.slicerHome
-            # Κεντρικός φάκελος
-                       
-            folder = os.path.join(slicer_base, "Dicoms")
-            print(folder)
-
-            if not os.path.exists(folder):
-                os.makedirs(folder)
-                print("Created root Dicoms folder:", folder)
-
-            # Υποφάκελος ασθενή
-            patientName = self.ui.patientnamelabel.text.strip()
-            if not patientName:
-                patientName = "UnknownPatient"      
-                
-
-            patient_folder = os.path.join(folder, patientName)
-            if not os.path.exists(patient_folder):
-                os.makedirs(patient_folder)
-                print("Created patient folder:", patient_folder)
-            else:
-                print("Using existing patient folder:", patient_folder)
-
-            # CSV filename (μπορείς να βάλεις και timestamp για πολλά αρχεία)
-            filepath = os.path.join(patient_folder, patientName + ".csv")
-
-            # Αν υπάρχει ήδη, ρώτα τον χρήστη
-            if os.path.exists(filepath):
-                reply = qt.QMessageBox.question(
-                    slicer.util.mainWindow(),
-                    "File Exists",
-                    f"Το αρχείο (The file):\n{filepath}\nυπάρχει ήδη.\n\nΝα αντικατασταθεί (Do you want to overwrite it)?",
-                    qt.QMessageBox.Yes | qt.QMessageBox.No
-                )
-                if reply == qt.QMessageBox.No:
-                    return  # cancel if user does not want overwrite
-
-            # Αποθήκευση σε CSV
-            with open(filepath, "w", newline='', encoding="utf-8") as f:
-                writer = csv.writer(f)
-                writer.writerow(["Tag", "Name", "Value"])  # header
-                writer.writerows(elements)
-
-            qt.QMessageBox.information(
-                slicer.util.mainWindow(),
-                "Saved",
-                f"CSV saved to:\n{filepath}"
-            )
-
-        saveButton = qt.QPushButton("💾 Save to CSV")
-        saveButton.clicked.connect(save_csv)
-        layout.addWidget(saveButton)
-
-
-        #Show dialog
-        dialog.resize(800, 600)
-        dialog.exec_()
-        self.findsDicomFolder()
-        
-    
 
 
 
@@ -766,110 +606,6 @@ class DentImplImagingWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
 
 
 
-    def getOrCreateExportFolder(self, shNode, folderName="DentalSegmentator_Models"):
-            """
-            Returns the item ID of the export folder in SubjectHierarchy.
-            Creates the folder only if it doesn't exist.
-            """
-            sceneItemID = shNode.GetSceneItemID()
-            childIDs = vtk.vtkIdList()
-            shNode.GetItemChildren(sceneItemID, childIDs)
-
-            for i in range(childIDs.GetNumberOfIds()):
-                childID = childIDs.GetId(i)
-                if shNode.GetItemName(childID) == folderName:
-                    print(f"Folder '{folderName}' already exists → reusing")
-                    return childID  # reuse existing
-
-            # If not found → create it
-            folderItemId = shNode.CreateFolderItem(sceneItemID, folderName)
-            #print(f"Created new folder: {folderName}")
-            return folderItemId
-
-        
-
-
-    def AImodelsCreate(self):
-            
-            # Get the source segmentation node
-            
-           
-            sourceSeg = slicer.mrmlScene.GetFirstNodeByClass("vtkMRMLSegmentationNode")
-            print(sourceSeg.GetName())
-
-            sourceSeg.GetDisplayNode().SetVisibility(False)
-            
-
-            # List of segment names to copy
-            segmentNames = ['Maxilla & Upper Skull', 'Mandible', 'Upper Teeth', 'Lower Teeth', 'Mandibular canal', 'Upper Mucosa', 'Lower Mucosa']
-
-            # Create a new segmentation node to hold the selected segments
-            destSeg = slicer.mrmlScene.AddNewNodeByClass('vtkMRMLSegmentationNode', 'SelectedSegments')
-
-            # Copy the selected segments to the new creegmentation
-            for segmentName in segmentNames:
-                segmentId = sourceSeg.GetSegmentation().GetSegmentIdBySegmentName(segmentName)
-                if segmentId:
-                    removeFromSource = False  # Set to True if you want to remove the segment from the source
-                    destSeg.GetSegmentation().CopySegmentFromSegmentation(sourceSeg.GetSegmentation(), segmentId, removeFromSource)
-                else:
-                    print(f"Segment '{segmentName}' not found in the source segmentation.")
-
-            # Export the selected segments to models
-            shNode = slicer.mrmlScene.GetSubjectHierarchyNode()
-
-            exportFolderItemId = self.getOrCreateExportFolder(shNode, "DentalSegmentator_Models")
-            
-            #exportFolderItemId = shNode.CreateFolderItem(shNode.GetSceneItemID(), "DentalSegmentator_Models")
-
-            
-            slicer.modules.segmentations.logic().ExportAllSegmentsToModels(destSeg, exportFolderItemId)
-
-            node1=slicer.util.getNode('Maxilla & Upper Skull')
-            modelDisplayNode = node1.GetDisplayNode()
-            modelDisplayNode.SetColor(0.2,0.5,1)
-            modelDisplayNode.SetOpacity(0.4)
-
-
-            node2=slicer.util.getNode('Mandible')
-            modelDisplayNode = node2.GetDisplayNode()
-            modelDisplayNode.SetColor(0.2,0.5,1)
-            modelDisplayNode.SetOpacity(0.4)
-
-            node3=slicer.util.getNode('Upper Teeth')
-            modelDisplayNode = node3.GetDisplayNode()
-            modelDisplayNode.SetColor(0,1,0)      
-            modelDisplayNode.SetOpacity(1.0)
-
-            node4=slicer.util.getNode('Lower Teeth')
-            modelDisplayNode = node4.GetDisplayNode()
-            modelDisplayNode.SetColor(1,0,1)      
-            modelDisplayNode.SetOpacity(1.0)
-
-            node5=slicer.util.getNode('Mandibular canal')
-            modelDisplayNode = node5.GetDisplayNode()
-            modelDisplayNode.SetColor(1,1,0)
-            modelDisplayNode.SetOpacity(1.0)
-
-            node6=slicer.util.getNode('Upper Mucosa')
-            modelDisplayNode = node6.GetDisplayNode()
-            modelDisplayNode.SetColor(1,0.3,0)
-            modelDisplayNode.SetOpacity(1.0)
-
-            node7=slicer.util.getNode('Lower Mucosa')
-            modelDisplayNode = node7.GetDisplayNode()
-            modelDisplayNode.SetColor(1,0.3,0)
-            modelDisplayNode.SetOpacity(1.0)
-
-            print(f"Selected segments exported to models under folder 'DentalSegmentator_Models'!")
-            self.FilterTreeItems_6()
-
-            # Remove the temporary destination segmentation node
-            slicer.mrmlScene.RemoveNode(destSeg)
-            #print("Temporary segmentation node removed.")
-
-
-
     def FilterTreeItems_6(self):
         shNode = slicer.vtkMRMLSubjectHierarchyNode.GetSubjectHierarchyNode(slicer.mrmlScene)
 
@@ -902,12 +638,7 @@ class DentImplImagingWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
 
 
 
-
-
-
-
-
-    def onnewcurvepoint(self):
+    def onnewpoint(self):
             self.createSliceForCurveAdd()
             placeModePersistence = 1
             slicer.modules.markups.logic().StartPlaceMode(placeModePersistence) # Ensure 'Place multiple control points' is active
@@ -1041,6 +772,7 @@ class DentImplImagingWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
         
         # Update the curve node
         self.curveNode = self.ui.selectcurvecomboBox.currentNode()
+        
 
         if self.curveNode is None:
             self.ui.label_9.setText("Select curve!")
@@ -1125,12 +857,6 @@ class DentImplImagingWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
         self.customlayout1()
         pointIndex = int(value)
         self.align_slice_perpendicular_and_zoom(self.curveNode, self.redSliceNode, pointIndex, fov=(50,50,1))
-
-
-
-
-
-
 
 
     def onredexport(self) -> None:
@@ -1755,7 +1481,6 @@ class DentImplImagingWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
         for f in os.listdir(outputDir):
             if f.endswith(".png"):
                 os.remove(os.path.join(outputDir, f))
-
         layoutManager = slicer.app.layoutManager()
         screenCaptureLogic = ScreenCapture.ScreenCaptureLogic()
 
@@ -1822,6 +1547,7 @@ class DentImplImagingWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
 
         pdf.output(outputPDF)
         print(f"PDF saved as {outputPDF}")
+
 
 
 
