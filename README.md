@@ -1,150 +1,126 @@
 Slicer‑FSP — Free Surgical Planner
 
-https://doi.org/10.5281/zenodo.18596636
+https://doi.org/10.5281/zenodo.18596636 
+
+<hr>
 
 Overview
 
-Slicer‑FSP (Free Surgical Planner) is an open‑source, fully integrated workflow for oral and maxillofacial surgery planning.
-It provides a unified environment for:
+Slicer‑FSP (Free Surgical Planner) is an open‑source, fully integrated workflow for oral and maxillofacial surgery planning. It provides a unified environment for:
 
-CBCT and intraoral scan preparation
+    CBCT and intraoral scan preparation 
+    
+    AI‑based dental segmentation 
+    
+    Registration and alignment 
+    
+    Implant planning 
+    
+    Virtual prosthetic design 
+    
+    Surgical data export 
+    
+    Surical guide design
+    
+    CBCT geometry-base defacing
 
-AI‑based dental segmentation
-
-Registration and alignment
-
-Implant planning
-
-Virtual prosthetic design
-
-Surgical data export
-
-The project is built on 3D Slicer and includes custom modules, modified Slicer source files, and a packaged executable for immediate use.
+    <hr>
+    
+The project is built on 3D Slicer and includes custom modules, modified Slicer source files, and a packaged executable for immediate use. 
 
 <hr>
 
 Option A — Download the Executable (Recommended)
 
-👉 <b>Download Slicer‑FSP v1.0.1 (github.com)</b>
+👉 Download Slicer‑FSP v1.2.0 (github.com)
 
-This version includes:
+This version includes: 
 
-All required Python packages
+    • All required Python packages 
+    • Custom UI and branding 
+    • All Slicer‑FSP modules pre‑installed 
+    • Modified Slicer source files 
+    • Automatic extension installation prompt 
 
-Custom UI and branding
+    <hr>
+    
+Option B — Manual Installation (Advanced Users) 
 
-All Slicer‑FSP modules pre‑installed
-
-Modified Slicer source files
-
-Automatic extension installation prompt
-
-<hr>
-
-Option B — Manual Installation (Advanced Users)
-
-1. Install 3D Slicer
-Install the latest stable version of 3D Slicer from:
-https://www.slicer.org/
-
-2. Install required Slicer extensions
-   
-DentalSegmentator
-
-SegmentEditorExtraEffects
-
-SlicerIGT
-
-SlicerMorph
-
-SurfaceWrapSolidify
-
-3. Install Python dependencies
- 
-Slicer‑FSP requires two additional Python packages:
-
-pyacvd
-
-fpdf
+    1. Install 3D Slicer Install the latest stable version of 3D Slicer from: https://www.slicer.org/ 
+    
+    2. Install required Slicer extensions 
+    
+        ◦ DentalSegmentator 
+        ◦ SegmentEditorExtraEffects 
+        ◦ SlicerIGT 
+        ◦ SlicerMorph 
+        ◦ SurfaceWrapSolidify 
+        
+    3. Install Python dependencies
+    
+Slicer‑FSP requires two additional Python packages: pyacvd, fpdf
 
 Install them inside Slicer’s Python environment:
 
-python
-slicer.util.pip_install("pyacvd")
-slicer.util.pip_install("fpdf")
+python slicer.util.pip_install("pyacvd")
 
-4. Add Slicer‑FSP modules
-Copy the modules from the Modules/ folder into your Slicer modules directory.
+python slicer.util.pip_install("fpdf") 
 
-5. Apply modified Slicer source files (optional)
-Only required if building a custom Slicer‑FSP executable.
+    4. Add Slicer‑FSP modules Copy the modules from the Modules/ folder into your Slicer modules directory. 
+    
+    5. Apply modified Slicer source files (optional) Only required if building a custom Slicer‑FSP executable. 
+    
+    6. Restart Slicer 
 
-6. Restart Slicer
-<hr>
+    <hr>
+    
 
-Application Layout
+Video Tutorials 
 
-<h3 align="center">Startup Layout</h3>
+    • YouTube Channel https://www.youtube.com/@opensourceguided4719 (youtube.com) 
+    
+    • Tutorial Website https://freesurgplan.edu.gr/ (freesurgplan.edu.gr) 
 
-<p align="center">
-<img src="docs/images/app-home.png" width="650">
-</p>
+    <hr>
+    
+Modules Included 
 
-<hr>
+    • OralSurgModuleHome 
+    • DentImplImaging 
+    • RegisterModule 
+    • ModelAlignment 
+    • VirtualProsth 
+    • GenericImplCreator 
+    • SurgicalGuide 
+    • VolumeDefacing 
+    • Additional helper modules 
 
-Video Tutorials
-
-YouTube Channel
-https://www.youtube.com/@opensourceguided4719 (youtube.com)
-
-Tutorial Website
-https://freesurgplan.edu.gr/ (freesurgplan.edu.gr)
-
-<hr>
-
-Modules Included
-
-OralSurgModuleHome
-
-DentImplImaging
-
-RegisterModule
-
-ModelAlignment
-
-VirtualProsth
-
-GenericImplCreator
-
-Additional helper modules
-
-<hr>
-
+    <hr>
+    
 Modified Slicer Source
 
-The repository includes a folder with modified Slicer source files used to build the custom Slicer‑FSP executable.
+The repository includes a folder with modified Slicer source files used to build the custom Slicer‑FSP executable. 
+Citation
 
 <hr>
-
-Citation
 
 If you use Slicer‑FSP in academic work, please cite:
 
 Code
-
 D. Trikeriotis, Slicer‑FSP: Free Surgical Planner, 2026.
 
 DOI: https://doi.org/10.5281/zenodo.18596636
 
-This DOI is the Concept DOI, which always points to the latest version of the software.
+This DOI is the Concept DOI, which always points to the latest version of the software. 
 
 <hr>
 
 License
 
-This project is released under the Apache 2.0 License, consistent with 3D Slicer.
+This project is released under the Apache 2.0 License, consistent with 3D Slicer. 
 
 <hr>
+
 
 Slicer‑FSP — Ελεύθερος Χειρουργικός Σχεδιασμός
 
@@ -167,11 +143,15 @@ Registration και ευθυγράμμιση
 
 Εξαγωγή χειρουργικών δεδομένων
 
+Σχεδίαση χειρουργικού οδηγού
+
+Αποπροσωποποίηση CBCT
+
 <hr>
 
 Επιλογή Α — Λήψη Εκτελέσιμου (Συνιστάται)
 
-👉 <b>Λήψη Slicer‑FSP v1.0.1 (github.com)</b>
+👉 <b>Λήψη Slicer‑FSP v1.2.0 (github.com)</b>
 
 Περιλαμβάνει:
 
@@ -229,12 +209,6 @@ slicer.util.pip_install("fpdf")
 6. Επανεκκίνηση του Slicer
 <hr>
 
-Layout Εφαρμογής
-<h3 align="center">Αρχικό Layout</h3>
-
-<p align="center">
-<img src="docs/images/app-home.png" width="650">
-</p>
 
 <hr>
 
@@ -262,6 +236,10 @@ VirtualProsth
 
 GenericImplCreator
 
+SurgicalGuide 
+
+VolumeDefacing 
+    
 Επιπλέον βοηθητικά modules
 
 <hr>
