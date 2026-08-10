@@ -11,6 +11,8 @@ set(MODULE_PYTHON_RESOURCES
   Resources/UI/${MODULE_NAME}.ui
   Resources/Icons/vdeng.png
   Resources/Icons/vdgr.png
+  Resources/SampleData/Original_Volume_1.nrrd
+  Resources/SampleData/Profile_Curve1.mrk.json
   )
 
 #-----------------------------------------------------------------------------

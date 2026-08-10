@@ -14,10 +14,13 @@ from slicer.parameterNodeWrapper import (
 )
 from slicer import vtkMRMLScalarVolumeNode
 import numpy as np
-import uuid
 from DICOMLib import DICOMExportScalarVolume
 import qt
 import random
+import uuid
+from datetime import datetime
+
+
 #
 # VolumeDefacing
 #
@@ -57,6 +60,8 @@ class VolumeDefacingParameterNode:
     DefacedVolumeOutput: slicer.vtkMRMLScalarVolumeNode = None
     shellvolumeselector: slicer.vtkMRMLScalarVolumeNode = None
     ShellDefacedVolumeOutput: slicer.vtkMRMLScalarVolumeNode = None
+    AnonVolumeSelector: slicer.vtkMRMLScalarVolumeNode = None
+    
     
     RenderingSlider:Annotated[int, WithinRange(-800, 800)] = 0
 
@@ -71,7 +76,9 @@ class VolumeDefacingGui:
         self.CurveSelector = ui.CurveSelector
         self.DefacedVolumeOutput = ui.DefacedVolumeOutput 
         self.shellvolumeselector = ui.shellvolumeselector 
-        self.ShellDefacedVolumeOutput = ui.ShellDefacedVolumeOutput        
+        self.ShellDefacedVolumeOutput = ui.ShellDefacedVolumeOutput
+        self.AnonVolumeSelector = ui.AnonVolumeSelector
+        
     
         self.RenderingSlider = ui.RenderingSlider
 
@@ -136,6 +143,8 @@ class VolumeDefacingWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
                                                    
         self.ui.DefaceButton.connect("clicked(bool)", self.CreateVolumeDefaced)
 
+        self.ui.OrigVolDicomExprortButton.connect("clicked(bool)", self.ExportOriginalDICOM)        
+
         self.ui.DicomExprortButton.connect("clicked(bool)", self.ExportDefacedDICOM)
 
         self.ui.ShellDicomExprortButton.connect("clicked(bool)", self.ShellExportDefacedDICOM)
@@ -143,6 +152,8 @@ class VolumeDefacingWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
         self.ui.CurveDefacingCollapsibleButton.setProperty("collapsed", True)
 
         self.ui.ShellDefacingCollapsibleButton.setProperty("collapsed", True)
+
+        self.ui.AnonymizeVolumeCollapsibleButton.setProperty("collapsed", True)        
 
         self.ui.CurveDefacingCollapsibleButton.setEnabled(False)
 
@@ -157,7 +168,6 @@ class VolumeDefacingWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
         self.ui.VolumeSelector.connect('currentNodeChanged(vtkMRMLNode*)', self.Deface_Layout)
 
         self.ui.shellvolumeselector.connect('currentNodeChanged(vtkMRMLNode*)', self.Deface_Layout_Segment)
-
 
         self.ui.RenderingSlider.connect("valueChanged(int)",self.onRenderingSliderChanged)
 
@@ -212,6 +222,9 @@ class VolumeDefacingWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
 
     def OnGreek(self):
                 
+        self.ui.AnonymizeVolumeCollapsibleButton.setText("Ανωνυμοποίηση Όγκου και Εξαγωγή Dicom")
+        self.ui.label_10.setText("Εισαγωγή όγκου:")
+        self.ui.OrigVolDicomExprortButton.setText("Ανωνυμοποίηση και Εξαγωγή")
         self.ui.CurveDefacingCollapsibleButton.setText("Διαδικασία Αποπροσωποποίησης με καμπύλη") 
         self.ui.label_2.setText("Εισαγωγή όγκου:")  
         self.ui.label_4.setText("Διατήρηση αρχικού όγκου: ") 
@@ -231,6 +244,9 @@ class VolumeDefacingWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
 
     def OnEnglish(self):
 
+        self.ui.AnonymizeVolumeCollapsibleButton.setText("Anonymize CBCT Volume and Dicom Export")
+        self.ui.label_10.setText("Input Volume:")
+        self.ui.OrigVolDicomExprortButton.setText("Anonymize and Export")        
         self.ui.CurveDefacingCollapsibleButton.setText("Curve-based Defacing Process")  
         self.ui.label_2.setText("Input Volume:")
         self.ui.label_4.setText("Original Volume Preserve: ") 
@@ -472,151 +488,318 @@ class VolumeDefacingWidget(ScriptedLoadableModuleWidget, VTKObservationMixin):
 
 
 
+
+
     def ExportDefacedDICOM(self):
-                              
 
-        #Ορίστε τον φάκελο που θέλετε να αποθηκευτούν τα DICOM
+        import uuid
+        from datetime import datetime
 
+        # Επιλογή φακέλου εξαγωγής
         output_dicom_dir = qt.QFileDialog.getExistingDirectory(
             slicer.util.mainWindow(),
             "Select output folder"
         )
 
         if not output_dicom_dir:
-            return   
-     
+            return
 
-        #Λήψη του τρέχοντος volume         
-
+        # Τρέχον defaced volume
         volume_node = self.ui.DefacedVolumeOutput.currentNode()
 
         if not volume_node:
             slicer.util.errorDisplay("No defaced volume available.")
-        
+            return
 
-        #Πλήρες λεξικό με όλα τα απαιτούμενα κλειδιά του Slicer 5 Exporter
+        # ---------------------------------------------------------
+        # Δημιουργία έγκυρων και μοναδικών anonymized identifiers
+        # ---------------------------------------------------------
+
+        now = datetime.now()
+
+        date_value = now.strftime("%Y%m%d")
+        time_value = now.strftime("%H%M%S")
+
+        # Μοναδικό anonymized Patient ID
+        patient_id = "ANON_" + uuid.uuid4().hex[:12].upper()
+
+        # Έγκυρα DICOM UIDs
+        study_uid = "2.25." + str(uuid.uuid4().int)
+        series_uid = "2.25." + str(uuid.uuid4().int)
+        frame_uid = "2.25." + str(uuid.uuid4().int)
+
+        # ---------------------------------------------------------
+        # DICOM tags
+        # ---------------------------------------------------------
+
         tags = {
             'Patient Name': "Anonymous^Patient",
-            'Patient ID': "ANON_001",
-            'Patient Birth Date': '00000101',
-            'Patient Sex': 'O',
+            'Patient ID': patient_id,
+            'Patient Birth Date': "00010101",
+            'Patient Sex': "O",
             'Patient Comments': "",
+
             'Study ID': "STUDY_001",
-            'Study Date': "",
-            'Study Time': "",
-            'Study Description': "",
+            'Study Date': date_value,
+            'Study Time': time_value,
+            'Study Description': "Defaced CBCT",
+
             'Series Number': "1",
             'Series Description': "Defaced_CBCT_Curved",
+
             'Modality': "CT",
+
             'Manufacturer': "Anonymous Manufacturer",
             'Model Name': "Anonymous Model",
-            'Institution Name': "Anonymous Institution",
             'Model': "Anonymous Model",
-            'Series Time': "Anonymous Series Time",    
-            'Content Date': "Anonymous Content Date",
-            'Study Instance UID': "Study Instance UID",
-            'Content Date': "Anonymous Content Date",
-            'Content Time': "Anonymous Content Time",
-            'Frame of Reference UID': "Frame of Reference UID",
-            'Series Date': "Anonymous Series Date",
-            'Series Instance UID': "Series Instance UID"  
-            
-            
+            'Institution Name': "Anonymous Institution",
+
+            'Series Date': date_value,
+            'Series Time': time_value,
+
+            'Content Date': date_value,
+            'Content Time': time_value,
+
+            'Study Instance UID': study_uid,
+            'Series Instance UID': series_uid,
+            'Frame of Reference UID': frame_uid,
         }
 
-        #Παραγωγή έγκυρου DICOM Study UID
-        raw_uuid = uuid.uuid4().int
-        study_uid = f"2.25.{raw_uuid}"
-        if len(study_uid) > 64:
-            study_uid = study_uid[:64]
+        # ---------------------------------------------------------
+        # Export
+        # ---------------------------------------------------------
 
-        #Αρχικοποίηση του Exporter
         print("Προετοιμασία εξαγωγής σε DICOM...")
-        exporter = DICOMExportScalarVolume(study_uid, volume_node, tags, output_dicom_dir)
 
-        #Εκτέλεση της εγγραφής στο δίσκο
+        exporter = DICOMExportScalarVolume(
+            study_uid,
+            volume_node,
+            tags,
+            output_dicom_dir
+        )
+
         print("Εγγραφή αρχείων DICOM... Παρακαλώ περιμένετε.")
+
         success = exporter.export()
 
         if success:
-            slicer.util.infoDisplay(f"Επιτυχία! Τα DICOM αρχεία αποθηκεύτηκαν στο: {output_dicom_dir}")
+            slicer.util.infoDisplay(
+                f"Επιτυχία! Τα DICOM αρχεία αποθηκεύτηκαν στο:\n{output_dicom_dir}"
+            )
         else:
-            slicer.util.errorDisplay("Σφάλμα: Η δημιουργία των αρχείων DICOM απέτυχε.")
+            slicer.util.errorDisplay(
+                "Σφάλμα: Η δημιουργία των αρχείων DICOM απέτυχε."
+            )
 
+
+
+
+
+    def ExportOriginalDICOM(self):
+
+        import uuid
+        from datetime import datetime
+
+        # Επιλογή φακέλου εξαγωγής
+        output_dicom_dir = qt.QFileDialog.getExistingDirectory(
+            slicer.util.mainWindow(),
+            "Select output folder"
+        )
+
+        if not output_dicom_dir:
+            return
+
+        # Τρέχον original volume
+        volume_node = self.ui.AnonVolumeSelector.currentNode()
+
+        if not volume_node:
+            slicer.util.errorDisplay("No original volume available.")
+            return
+
+        # ---------------------------------------------------------
+        # Δημιουργία έγκυρων και μοναδικών anonymized identifiers
+        # ---------------------------------------------------------
+
+        now = datetime.now()
+
+        date_value = now.strftime("%Y%m%d")
+        time_value = now.strftime("%H%M%S")
+
+        # Μοναδικό anonymized Patient ID
+        patient_id = "ANON_" + uuid.uuid4().hex[:12].upper()
+
+        # Έγκυρα DICOM UIDs
+        study_uid = "2.25." + str(uuid.uuid4().int)
+        series_uid = "2.25." + str(uuid.uuid4().int)
+        frame_uid = "2.25." + str(uuid.uuid4().int)
+
+        # ---------------------------------------------------------
+        # DICOM tags
+        # ---------------------------------------------------------
+
+        tags = {
+            'Patient Name': "Anonymous^Patient",
+            'Patient ID': patient_id,
+            'Patient Birth Date': "00010101",
+            'Patient Sex': "O",
+            'Patient Comments': "",
+
+            'Study ID': "STUDY_001",
+            'Study Date': date_value,
+            'Study Time': time_value,
+            'Study Description': "Anonymized CBCT",
+
+            'Series Number': "1",
+            'Series Description': "Original_CBCT_Anonymized",
+
+            'Modality': "CT",
+
+            'Manufacturer': "Anonymous Manufacturer",
+            'Model Name': "Anonymous Model",
+            'Model': "Anonymous Model",
+            'Institution Name': "Anonymous Institution",
+
+            'Series Date': date_value,
+            'Series Time': time_value,
+
+            'Content Date': date_value,
+            'Content Time': time_value,
+
+            'Study Instance UID': study_uid,
+            'Series Instance UID': series_uid,
+            'Frame of Reference UID': frame_uid,
+        }
+
+        # ---------------------------------------------------------
+        # Export
+        # ---------------------------------------------------------
+
+        print("Προετοιμασία εξαγωγής σε DICOM...")
+
+        exporter = DICOMExportScalarVolume(
+            study_uid,
+            volume_node,
+            tags,
+            output_dicom_dir
+        )
+
+        print("Εγγραφή αρχείων DICOM... Παρακαλώ περιμένετε.")
+
+        success = exporter.export()
+
+        if success:
+            slicer.util.infoDisplay(
+                f"Επιτυχία! Τα DICOM αρχεία αποθηκεύτηκαν στο:\n{output_dicom_dir}"
+            )
+        else:
+            slicer.util.errorDisplay(
+                "Σφάλμα: Η δημιουργία των αρχείων DICOM απέτυχε."
+            )
 
 
 
     def ShellExportDefacedDICOM(self):
+        
                                   
 
-            #Ορίστε τον φάκελο που θέλετε να αποθηκευτούν τα DICOM
+        import uuid
+        from datetime import datetime
 
-            output_dicom_dir = qt.QFileDialog.getExistingDirectory(
-                slicer.util.mainWindow(),
-                "Select output folder"
+        # Επιλογή φακέλου εξαγωγής
+        output_dicom_dir = qt.QFileDialog.getExistingDirectory(
+            slicer.util.mainWindow(),
+            "Select output folder"
+        )
+
+        if not output_dicom_dir:
+            return
+
+        # Τρέχον defaced volume
+        volume_node = self.ui.ShellDefacedVolumeOutput.currentNode()
+
+        if not volume_node:
+            slicer.util.errorDisplay("No defaced volume available.")
+            return
+
+        # ---------------------------------------------------------
+        # Δημιουργία έγκυρων και μοναδικών anonymized identifiers
+        # ---------------------------------------------------------
+
+        now = datetime.now()
+
+        date_value = now.strftime("%Y%m%d")
+        time_value = now.strftime("%H%M%S")
+
+        # Μοναδικό anonymized Patient ID
+        patient_id = "ANON_" + uuid.uuid4().hex[:12].upper()
+
+        # Έγκυρα DICOM UIDs
+        study_uid = "2.25." + str(uuid.uuid4().int)
+        series_uid = "2.25." + str(uuid.uuid4().int)
+        frame_uid = "2.25." + str(uuid.uuid4().int)
+
+        # ---------------------------------------------------------
+        # DICOM tags
+        # ---------------------------------------------------------
+
+        tags = {
+            'Patient Name': "Anonymous^Patient",
+            'Patient ID': patient_id,
+            'Patient Birth Date': "00010101",
+            'Patient Sex': "O",
+            'Patient Comments': "",
+
+            'Study ID': "STUDY_001",
+            'Study Date': date_value,
+            'Study Time': time_value,
+            'Study Description': "Defaced CBCT",
+
+            'Series Number': "1",
+            'Series Description': "Defaced_CBCT_Curved",
+
+            'Modality': "CT",
+
+            'Manufacturer': "Anonymous Manufacturer",
+            'Model Name': "Anonymous Model",
+            'Model': "Anonymous Model",
+            'Institution Name': "Anonymous Institution",
+
+            'Series Date': date_value,
+            'Series Time': time_value,
+
+            'Content Date': date_value,
+            'Content Time': time_value,
+
+            'Study Instance UID': study_uid,
+            'Series Instance UID': series_uid,
+            'Frame of Reference UID': frame_uid,
+        }
+
+        # ---------------------------------------------------------
+        # Export
+        # ---------------------------------------------------------
+
+        print("Προετοιμασία εξαγωγής σε DICOM...")
+
+        exporter = DICOMExportScalarVolume(
+            study_uid,
+            volume_node,
+            tags,
+            output_dicom_dir
+        )
+
+        print("Εγγραφή αρχείων DICOM... Παρακαλώ περιμένετε.")
+
+        success = exporter.export()
+
+        if success:
+            slicer.util.infoDisplay(
+                f"Επιτυχία! Τα DICOM αρχεία αποθηκεύτηκαν στο:\n{output_dicom_dir}"
             )
-
-            if not output_dicom_dir:
-                return   
-         
-
-            #Λήψη του τρέχοντος volume         
-
-            volume_node = self.ui.ShellDefacedVolumeOutput.currentNode()
-
-            if not volume_node:
-                slicer.util.errorDisplay("No defaced volume available.")
-            
-
-            #Πλήρες λεξικό με όλα τα απαιτούμενα κλειδιά του Slicer 5 Exporter
-            tags = {
-                'Patient Name': "Anonymous^Patient",
-                'Patient ID': "ANON_001",
-                'Patient Birth Date': '00000101',
-                'Patient Sex': 'O',
-                'Patient Comments': "",
-                'Study ID': "STUDY_001",
-                'Study Date': "",
-                'Study Time': "",
-                'Study Description': "",
-                'Series Number': "1",
-                'Series Description': "Defaced_CBCT_Curved",
-                'Modality': "CT",
-                'Manufacturer': "Anonymous Manufacturer",
-                'Model Name': "Anonymous Model",
-                'Institution Name': "Anonymous Institution",
-                'Model': "Anonymous Model",
-                'Series Time': "Anonymous Series Time",    
-                'Content Date': "Anonymous Content Date",
-                'Study Instance UID': "Study Instance UID",
-                'Content Date': "Anonymous Content Date",
-                'Content Time': "Anonymous Content Time",
-                'Frame of Reference UID': "Frame of Reference UID",
-                'Series Date': "Anonymous Series Date",
-                'Series Instance UID': "Series Instance UID"  
-                
-                
-            }
-
-            #Παραγωγή έγκυρου DICOM Study UID
-            raw_uuid = uuid.uuid4().int
-            study_uid = f"2.25.{raw_uuid}"
-            if len(study_uid) > 64:
-                study_uid = study_uid[:64]
-
-            #Αρχικοποίηση του Exporter
-            print("Προετοιμασία εξαγωγής σε DICOM...")
-            exporter = DICOMExportScalarVolume(study_uid, volume_node, tags, output_dicom_dir)
-
-            #Εκτέλεση της εγγραφής στο δίσκο
-            print("Εγγραφή αρχείων DICOM... Παρακαλώ περιμένετε.")
-            success = exporter.export()
-
-            if success:
-                slicer.util.infoDisplay(f"Επιτυχία! Τα DICOM αρχεία αποθηκεύτηκαν στο: {output_dicom_dir}")
-            else:
-                slicer.util.errorDisplay("Σφάλμα: Η δημιουργία των αρχείων DICOM απέτυχε.")
-
+        else:
+            slicer.util.errorDisplay(
+                "Σφάλμα: Η δημιουργία των αρχείων DICOM απέτυχε."
+            )
 
     
 
@@ -766,24 +949,6 @@ class VolumeDefacingLogic(ScriptedLoadableModuleLogic):
 
 
 
-##
-##    def loadSampleCase1(self):
-##
-##        moduleDir = os.path.dirname(__file__)
-##
-##        sampleDir = os.path.join(moduleDir,"Resources","SampleData")
-##
-##        volumeNode = slicer.util.loadVolume(os.path.join(sampleDir, "Original_Volume_1.nrrd"))
-##
-##        curveNode = slicer.util.loadMarkups(os.path.join(sampleDir, "Profile_Curve1.mrk.json"))
-##
-##        return volumeNode, curveNode
-##        
-##
-
-
-
-
     def updateRendering(self, volumeNode, shift):
         
 
@@ -849,26 +1014,9 @@ class VolumeDefacingLogic(ScriptedLoadableModuleLogic):
 #
 
 
-##class VolumeDefacingTest(ScriptedLoadableModuleTest):
-##
-##    
-##
-##    def test_VolumeDefacing1(self):
-##
-##                
-##
-##        self.delayDisplay("Starting test")
-##
-##        logic = VolumeDefacingLogic()
-##
-##        volumeNode, curveNode = logic.loadSampleCase1()
-##
-##        logic.curveDefacing(volumeNode, curveNode)
-##        
-##        self.delayDisplay("Test passed")
-
-    
-    #pass
+class VolumeDefacingTest(ScriptedLoadableModuleTest):
+        
+    pass
 
 
 
